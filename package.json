@@ -79,7 +79,6 @@
     "@deepseek-ai/dsh-client-ui-settings": ">=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-0 <0.3.0-0",
     "@deepseek-ai/dsh-client-ui-sidebar": ">=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-0 <0.3.0-0",
     "@deepseek-ai/dsh-client-ui-slots": ">=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-0 <0.3.0-0",
-    "@deepseek-ai/dsh-session-log-export": ">=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-0 <0.3.0-0",
     "react": "^19.3.1"
   },
   "peerDependenciesMeta": {
@@ -100,7 +99,6 @@
     "@deepseek-ai/dsh-client-ui-settings": "0.2.3-alpha.3",
     "@deepseek-ai/dsh-client-ui-sidebar": "0.2.3-alpha.3",
     "@deepseek-ai/dsh-client-ui-slots": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-session-log-export": "0.2.3-alpha.3",
     "@types/node": "^22.0.0",
     "@types/react": "~19.3.3",
     "@types/react-dom": "~19.3.0",

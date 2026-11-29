@@ -7,10 +7,10 @@ Names by boundary: npm package = `@ddtcorex/dsh-maestro-mobile`; Cordis patch ro
 ## Layout
 
 - `src/index.ts` — host half: transparent response compression (`compress.ts`) plus the session-delete route; `src/delete-session.ts` is the harness-free deletion core and `src/delete-route.ts` the request gate.
-- `src/client/index.tsx` — browser half. Injects `['slots','layout','locale','sessionLogDownload','sessions','workspaces']`, registers locale dictionaries, injects one `<style data-plugin>` tag, installs effects, and registers three slots:
-  - `shell.overlay` → `ShellOverlay`: backdrop + FAB
-  - `conversation.session.header.actions` → `MobileNavToggle`: drawer toggle + Files button
-  - `sidebar.footer.action` → `MobileDrawerFooter`: Files + session-log actions
+- `src/client/index.tsx` — browser half. Injects `['slots','layout','locale','sessions','workspaces']`, registers the locale dictionaries, injects one `<style data-plugin>` tag, installs effects, and registers two slots:
+  - `shell.overlay` → `ShellOverlay`: the panel exit FAB (the drawer's dimming layer and dismiss tap are the host's)
+  - `conversation.session.header.actions` → `MobileNavToggle`: the drawer toggle, which hides itself wherever the host mounts its own opener
+  `tests/host-covered-features.test.ts` is the ledger of compensations that were removed because the host took the behaviour over; add an entry there instead of re-pointing a selector at the next release.
 - `src/client/effects/` — DOM effects grouped by domain. `src/client/core/reconciler-core.ts` is a DOM-free engine (task registry, dirty-key routing, coalesced rAF flushing, per-task error isolation). `phone-chrome.ts` is the thin browser adapter: one `MutationObserver` on `document.documentElement` maps mutations to dirty keys and drives `installMobileEffect`.
 - `src/client/styles/` — CSS as TypeScript string modules. `index.ts` concatenates `tokens → base → layout → sheet → explorer-sheet → composer → settings-sheet → misc` in that order into one `<style>` tag. Mobile rules target `(max-width: 1023px)`; desktop rules hide mobile controls and must preserve the uninstalled layout.
 - `lib/` — gitignored build output (host ESM + inlined client bundle + d.ts). Generated; do not hand-edit, never commit.
@@ -63,7 +63,7 @@ pnpm build          # tsc host + client && node scripts/build-client.mjs  -> lib
 
 After source / layout changes, verify in a real browser at both sides of the breakpoint (live DSH Web, not just curl/grep):
 
-- **Phone ~390px** (touch emulation on): rail hidden; drawer and FAB open and close (the dimming layer is the host's `div[data-sidebar-mask]`); Escape; session-row action menus do not close the drawer; Settings usable; Files opens explorer/preview sheets; session-log/footer actions work; preview fullscreen opens and resets.
+- **Phone ~390px** (touch emulation on): rail hidden; the drawer opens from the host's own corner opener and closes through its dimming layer, the FAB opens and closes; Escape; session-row action menus do not close the drawer; Settings usable. With the aionui suite installed, Files opens the explorer and preview sheets and preview fullscreen opens and resets; without it those controls do not exist.
 - **Narrow desktop window ~900px** (touch emulation off): the plugin is a complete no-op — no frame marker, no toggle/FAB, no stylesheet effect. This is the regression the pointer gate exists for.
 - **Tablet 768–1023px**: centered, width-constrained sheet geometry.
 - **Desktop ≥1024px**: compare with the plugin disabled — no layout or interaction change.
