@@ -98,6 +98,33 @@ async function drawerOpen(client) {
   })()`)
 }
 
+/**
+ * Wait until the drawer has held the requested state for a quiet window.
+ *
+ * A single click flips the marker immediately, but the swipe layer's own commit
+ * is still in flight: its close commit schedules `finishPendingCommit` about
+ * 40ms after the animation, and a drawer that is closed for 600ms and then
+ * reopened by that timer reads exactly like a stroke that armed and lost its
+ * follow pin (measured: `collapsed=false`, `tx=0`, no pointercancel). Waiting
+ * for a quiet window removes the race instead of guessing a sleep.
+ * @param client - CDP client.
+ * @param want - the state the drawer must hold.
+ * @param quietMs - how long it must hold it without flipping.
+ * @returns true when the state was stable, false on timeout.
+ */
+async function settleDrawer(client, want, quietMs = 400) {
+  const deadline = Date.now() + 5_000
+  let quietSince = 0
+  while (Date.now() < deadline) {
+    const open = await drawerOpen(client)
+    if (open !== want) quietSince = 0
+    else if (quietSince === 0) quietSince = Date.now()
+    if (quietSince !== 0 && Date.now() - quietSince >= quietMs) return true
+    await sleep(50)
+  }
+  return (await drawerOpen(client)) === want
+}
+
 async function setDrawer(client, open) {
   if ((await drawerOpen(client)) === open) return true
   // Close through the control the shell exposes while open: the host's dimming
@@ -114,9 +141,9 @@ async function setDrawer(client, open) {
   const deadline = Date.now() + 4_000
   while (Date.now() < deadline) {
     if ((await drawerOpen(client)) === open) {
-      // Let the drawer transition finish and the swipe layer's commit cooldown
-      // lapse, so the next stroke is not swallowed by onCooldown().
-      await sleep(900)
+      // Hold the state for a quiet window: the previous stroke's commit can still
+      // land and flip it back, and a fixed sleep only guesses at that window.
+      await settleDrawer(client, open)
       return true
     }
     await sleep(100)
@@ -325,11 +352,6 @@ async function main() {
       document.addEventListener('pointercancel', () => { window.__probeSwipeCancels += 1; }, true);
       return true;
     })()`)
-    await setDrawer(client, false)
-    await sleep(600)
-    await syntheticStrokePart(client, 'pointerdown', 12)
-    await sleep(16)
-    await syntheticStrokePart(client, 'pointermove', 72)
     const readFollowGeom = () => client.evaluate(`(() => {
       const frame = document.querySelector(${JSON.stringify(FRAME_SELECTOR)});
       const drawer = frame === null ? null : frame.querySelector(':scope > [class*="_sidebarCol"]');
@@ -341,19 +363,52 @@ async function main() {
         const parts = matrix.match(/matrix\(([^)]+)\)/);
         return parts === null ? null : Math.round(Number(parts[1].split(',')[4]));
       };
-      return { drawer: read(drawer), mask: read(mask), collapsed: frame.hasAttribute('data-sidebar-collapsed'), cancels: window.__probeSwipeCancels };
+      return {
+        drawer: read(drawer),
+        mask: read(mask),
+        collapsed: frame.hasAttribute('data-sidebar-collapsed'),
+        cancels: window.__probeSwipeCancels,
+        telemetry: globalThis.__dshMaestroSwipe ?? null,
+      };
     })()`)
-    let followGeom = await readFollowGeom()
-    for (let attempt = 0; attempt < 20 && followGeom.drawer !== null && !(followGeom.drawer < -20) && followGeom.cancels === 0; attempt += 1) {
-      await sleep(25)
+    // The stroke must ARM before its transform means anything: a stroke the
+    // previous commit's cooldown swallows never engages, and the drawer then sits
+    // at rest with no inline transform, which reads exactly like a broken follow.
+    // The plugin publishes per-stroke counters for exactly this, so assert the
+    // precondition, retry a stroke that never engaged, and keep failing when the
+    // stroke armed and painted nothing.
+    let followGeom = { drawer: null, mask: null, collapsed: null, cancels: 0, telemetry: null }
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await setDrawer(client, false)
+      await settleDrawer(client, false)
+      await syntheticStrokePart(client, 'pointerdown', 12)
+      await sleep(16)
+      // The resting position before the finger moves: the follow must carry the
+      // drawer PAST it, which is the difference between "it tracked" and "it sat
+      // in its slot" (both are negative, so a `< -20` test passes on a frozen
+      // drawer: measured by neutering the transform write, tx=-283 still passed).
+      const startGeom = await readFollowGeom()
+      await syntheticStrokePart(client, 'pointermove', 72)
       followGeom = await readFollowGeom()
+      followGeom = { ...followGeom, start: startGeom.drawer }
+      for (let wait = 0; wait < 20 && (followGeom.telemetry?.armed ?? 0) > 0 && !(followGeom.drawer !== null && followGeom.drawer < -20); wait += 1) {
+        await sleep(25)
+        followGeom = await readFollowGeom()
+      }
+      await syntheticStrokePart(client, 'pointerup', 72)
+      await sleep(400)
+      if ((followGeom.telemetry?.armed ?? 0) > 0) break
     }
-    await syntheticStrokePart(client, 'pointerup', 72)
-    await sleep(400)
+    const followed = followGeom.drawer !== null && followGeom.start !== null
+      && followGeom.drawer > followGeom.start + 8
     if (followGeom.drawer === null) fail('swipe.open-follow-targets-drawer', 'the drawer was not found')
-    else if (!(followGeom.drawer < -20)) {
-      fail('swipe.open-follow-targets-drawer', `the drawer did not follow the finger (tx=${followGeom.drawer}, mask tx=${followGeom.mask}, collapsed=${followGeom.collapsed}, pointercancels=${followGeom.cancels})`)
-    } else pass('swipe.open-follow-targets-drawer', `drawer followed at tx=${followGeom.drawer}`)
+    else if (!followed) {
+      const armed = followGeom.telemetry?.armed ?? 0
+      fail('swipe.open-follow-targets-drawer', armed === 0
+        ? `the stroke never armed after 3 attempts (tx=${followGeom.drawer}, start=${followGeom.start}, collapsed=${followGeom.collapsed}, telemetry=${JSON.stringify(followGeom.telemetry)})`
+        : `the drawer did not move with the finger (start=${followGeom.start}, tx=${followGeom.drawer}, telemetry=${JSON.stringify(followGeom.telemetry)})`)
+    } else pass('swipe.open-follow-targets-drawer', `drawer followed ${followGeom.start} to ${followGeom.drawer}, armed=${followGeom.telemetry?.armed ?? '?'}`)
+
 
     // A stroke the browser takes away: pointercancel carries no coordinates,
     // so the verdict comes from the last observed sample. Before this rule the
