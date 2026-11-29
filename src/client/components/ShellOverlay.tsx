@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { NS } from '../i18n/locales.ts'
 import { getFrame, MOBILE_QUERY } from '../effects/phone-chrome.ts'
 import { isPanelOpen, fabMode, PANEL_MUTATION_ATTRIBUTE_FILTER } from '../effects/panel-presence.ts'
