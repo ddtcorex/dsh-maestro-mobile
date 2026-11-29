@@ -206,6 +206,30 @@ let strokeRtl = false
  * subtree is mounted but pinned in its slot, following the finger). The
  * release must then either keep it open or toggle it back. */
 let openFollowArmed = false
+
+/**
+ * Per-stroke counters a probe can read.
+ *
+ * The gesture is driven by timed pointer sequences, and a stroke that never
+ * armed because the previous commit's cooldown had not lapsed looks exactly
+ * like a follow that painted nothing: both end with the drawer at rest and no
+ * inline transform. This object separates the two, so `probe:swipe` can retry a
+ * stroke that never engaged instead of reporting a follow regression, and still
+ * fail on one that armed and painted nothing. Counters only, no behaviour.
+ */
+export interface SwipeTelemetry {
+  armed: number
+  applied: number
+  released: number
+}
+
+const swipeTelemetry: SwipeTelemetry = { armed: 0, applied: 0, released: 0 }
+
+/** Publish the counters for the probe (no-op outside a browser). */
+function publishTelemetry(): void {
+  ;(globalThis as unknown as { __dshMaestroSwipe?: SwipeTelemetry }).__dshMaestroSwipe = swipeTelemetry
+}
+
 /** True once an open stroke has decided NOT to arm the follow (aborted arm:
  * a modal/takeover veto, a missing drawer) so it never retries mid-stroke. */
 let openFollowRefused = false
@@ -670,6 +694,10 @@ function startFollow(): void {
   followEngaged = false
   openFollowArmed = false
   openFollowRefused = false
+  swipeTelemetry.armed = 0
+  swipeTelemetry.applied = 0
+  swipeTelemetry.released = 0
+  publishTelemetry()
   // strokeRtl is read by the OPEN branch of applyFollow BEFORE it arms, so it
   // must be refreshed for every locked stroke — not only the close branch —
   // or an open stroke would inherit the previous stroke's reading direction.
@@ -736,6 +764,8 @@ function armOpenFollow(ctx: ClientContext): void {
   }
   followDrawer = drawer
   followEngaged = true
+  swipeTelemetry.armed += 1
+  publishTelemetry()
   drawer.style.setProperty('transition', 'none', 'important')
   const pinned = followOpenTransform(0.0001, strokeRtl)
   drawer.style.setProperty('transform', pinned ?? `translateX(-${CLOSED_SLOT_PCT}%)`, 'important')
@@ -827,6 +857,8 @@ function applyFollow(ctx: ClientContext, dx: number, dy: number): void {
 function paintFollow(value: string): void {
   const { node, rebound } = followTarget(followDrawer, findDrawer)
   if (node === null) return
+  swipeTelemetry.applied += 1
+  publishTelemetry()
   if (rebound) {
     followDrawer = node
     // A node the host just mounted carries no inline pair: pin the transition
@@ -846,6 +878,8 @@ function paintFollow(value: string): void {
 function releaseFollowStyles(): void {
   const el = followDrawer
   if (!followEngaged || el === null) return
+  swipeTelemetry.released += 1
+  publishTelemetry()
   followEngaged = false
   el.style.removeProperty('transition')
   el.style.removeProperty('transform')
