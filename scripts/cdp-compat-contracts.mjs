@@ -140,9 +140,15 @@ async function main() {
 
     // Best effort: a cold boot lands on the hero screen, where the session
     // header renders with hideChrome and half of the contract list cannot
-    // exist. Open the drawer through the plugin's own control and select a real
-    // session row (the "New Session" row carries no action button), exactly as
-    // the smoke probe does, then close the drawer again.
+    // exist. Select a real session row, then close the drawer again.
+    //
+    // The open control is optional, not a precondition: on DSH 0.2.3-alpha.3 the
+    // hero screen hides the session header, the plugin's toggle lives inside
+    // that header, and its FAB only paints while a panel is open, so no opener
+    // is visible on the hero at all. Measured 2026-11-29: the drive bailed out
+    // with "no visible open control", 36 session-gated contracts stayed SKIP and
+    // one non-lazy contract false-MISSed. A row click works from the off-canvas
+    // drawer because React dispatches it whether or not the row is on screen.
     const openControl = await waitFor('an open control', timeoutMs, async () => {
       try {
         return await client.evaluate(`(() => {
@@ -155,38 +161,37 @@ async function main() {
         return null
       }
     }).catch(() => null)
-    if (openControl === null) {
-      console.log('drive: no visible open control; session-gated contracts stay SKIP')
-    } else {
+    if (openControl !== null) {
       await client.evaluate(`document.querySelector('[data-mobile-nav="toggle"], [data-mobile-nav="fab"]')?.click()`).catch(() => {})
-      const picked = await waitFor('session rows in the drawer', timeoutMs, async () => {
-        try {
-          return await client.evaluate(`(() => {
-            const rows = [...document.querySelectorAll('[class*="_sessionRow"]')]
-            const row = rows.find((candidate) => candidate.querySelector('button') !== null)
-            if (row === undefined) return null
-            row.click()
-            return (row.textContent || '').trim().slice(0, 40)
-          })()`)
-        } catch {
-          return null
-        }
-      }).catch(() => null)
-      console.log(picked === null
-        ? 'drive: no session row to open; session-gated contracts stay SKIP'
-        : `drive: opened session "${picked}"`)
-      // Let the conversation render, then close the drawer through the plugin's
-      // own backdrop so the scans read the on-screen header, not the overlay.
-      await waitFor('active conversation phase', timeoutMs, async () => {
-        try {
-          return await client.evaluate(`document.querySelector('[data-phase="active"]') !== null || document.querySelectorAll('[class*="_bubble"]').length > 0`)
-        } catch {
-          return false
-        }
-      }).catch(() => null)
-      await client.evaluate(`document.querySelector('[data-mobile-nav="backdrop"]')?.click()`).catch(() => {})
-      await sleep(600)
+      await sleep(400)
     }
+    const picked = await waitFor('a session row to open', timeoutMs, async () => {
+      try {
+        return await client.evaluate(`(() => {
+          const rows = [...document.querySelectorAll('[class*="_sessionRow"]')]
+          const row = rows.find((candidate) => candidate.querySelector('button') !== null)
+          if (row === undefined) return null
+          row.click()
+          return (row.textContent || '').trim().slice(0, 40)
+        })()`)
+      } catch {
+        return null
+      }
+    }).catch(() => null)
+    console.log(picked === null
+      ? 'drive: no session row to open; session-gated contracts stay SKIP'
+      : `drive: opened session "${picked}" (${openControl === null ? 'row click, no visible opener' : 'drawer'})`)
+    // Let the conversation render, then close the drawer through the plugin's
+    // own backdrop so the scans read the on-screen header, not the overlay.
+    await waitFor('active conversation phase', timeoutMs, async () => {
+      try {
+        return await client.evaluate(`document.querySelector('[data-phase="active"]') !== null || document.querySelectorAll('[class*="_bubble"]').length > 0`)
+      } catch {
+        return false
+      }
+    }).catch(() => null)
+    await client.evaluate(`document.querySelector('[data-mobile-nav="backdrop"]')?.click()`).catch(() => {})
+    await sleep(600)
 
     // Collect every class fragment on the page once, then test each needle.
     const fragments = await client.evaluate(`(() => {
