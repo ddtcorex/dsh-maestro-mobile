@@ -24,7 +24,12 @@ import { installDebugBadge } from './debug.ts'
 import { NS, en, zh } from './i18n/locales.ts'
 import type { MobileNavKey } from './i18n/locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+// DSH 0.2.3-alpha.3 turned ui-slots into an `immediately` dynamic plugin package whose
+// package root is an empty Host entry: the slot contracts live in the `/client` entry, and
+// every shipped client package now augments `'@deepseek-ai/dsh-client-ui-slots/client'`.
+// An augmentation of the bare package name no longer reaches the SlotMap, so this module
+// declares into the same specifier the host uses.
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Directory-drawer controls copy. */
     'dshMaestroMobileNav': MobileNavKey

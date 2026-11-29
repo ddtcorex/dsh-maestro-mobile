@@ -30,10 +30,10 @@ const manifest = JSON.parse(readFileSync(resolve(here, '../package.json'), 'utf8
 }
 
 /** The DSH release this checkout is verified against. */
-const HOST_RELEASE_UNDER_TEST = '0.2.3-alpha.2'
+const HOST_RELEASE_UNDER_TEST = '0.2.3-alpha.3'
 
 /** The cordis build the host ships (a runtime peer, not a dsh package). */
-const CORDIS_RELEASE_UNDER_TEST = '4.2.0-alpha.1'
+const CORDIS_RELEASE_UNDER_TEST = '4.2.0-alpha.2'
 
 /**
  * The host's row gate evaluates peers with `includePrerelease: true`
@@ -133,6 +133,8 @@ test('react is an optional peer so a peer-validating host cannot disable the plu
   // before it ever mounts (mexiaosqwq/dsh-web-mobile v3.3.1 #271, ported here).
   // Keeping react in peerDependencies documents the runtime contract; the meta
   // flag is what stops the false negative.
-  assert.equal(manifest.peerDependencies?.react, '^18.2.0', 'react stays a declared peer')
+  // DSH 0.2.3-alpha.3 ships React 19.3 and no longer supports React 18, so the
+  // documented contract moved with it.
+  assert.equal(manifest.peerDependencies?.react, '^19.3.1', 'react stays a declared peer')
   assert.deepEqual(manifest.peerDependenciesMeta?.react, { optional: true })
 })
