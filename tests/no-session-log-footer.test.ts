@@ -59,3 +59,23 @@ test('the download glyph and its locale key are gone', () => {
   assert.equal(read('src/client/core/icon-pick.ts').includes('DOWNLOAD_ICON_NAMES'), false, 'the download icon names have no other consumer')
   assert.equal(read('src/client/i18n/locales.ts').includes('sessionLog'), false, 'the sessionLog locale key has no other consumer')
 })
+
+test('the manifest no longer declares the session-log export package', () => {
+  // Its last consumer was the drawer footer action above. A stale peer is not
+  // harmless: it is another range the host has to satisfy before this plugin
+  // activates, for a package nothing here imports.
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+    peerDependencies?: Record<string, string>
+    devDependencies?: Record<string, string>
+  }
+  assert.equal(
+    manifest.peerDependencies?.['@deepseek-ai/dsh-session-log-export'],
+    undefined,
+    'no peer may depend on a package nothing imports',
+  )
+  assert.equal(
+    manifest.devDependencies?.['@deepseek-ai/dsh-session-log-export'],
+    undefined,
+    'no devDependency may pin a package nothing imports',
+  )
+})
