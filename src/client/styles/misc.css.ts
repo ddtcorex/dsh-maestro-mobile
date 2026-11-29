@@ -109,8 +109,6 @@ export const MISC_CSS = `@media (max-width: 1023px) and (pointer: coarse) {
    remove any inflation; it re-exposes the page to focus zoom. */
 html[data-mobile-nav-ios] textarea,
 html[data-mobile-nav-ios] [contenteditable]:not([contenteditable="false"]),
-html[data-mobile-nav-ios] [data-input-mirror],
-html[data-mobile-nav-ios] [data-input-backdrop],
 html[data-mobile-nav-ios] [data-question-key] [class*="_fieldMirror"],
 html[data-mobile-nav-ios] input:not([type="button"]):not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="image"]):not([type="radio"]):not([type="range"]):not([type="reset"]):not([type="submit"]) {
   font-size: 16px !important;
@@ -359,8 +357,7 @@ html[data-mobile-nav-ios] [data-phase] textarea {
 
 @media (min-width: 1024px), (pointer: fine), (pointer: none) {
   [data-mobile-nav="toggle"],
-  [data-mobile-nav="fab"],
-  [data-mobile-nav="backdrop"] {
+  [data-mobile-nav="fab"] {
     display: none !important;
   }
 }

@@ -6,10 +6,7 @@ import { createStatsLineTask } from './stats-line.ts'
 import { createPreviewFullscreenTask } from './preview-fullscreen.ts'
 import { createGitChipTask } from './git-chip-reparent.ts'
 import { createSettingsToolbarTask } from './settings-toolbar-reparent.ts'
-import { createJobsIndicatorTask } from './jobs-indicator.ts'
-import { createLineageBadgeTask } from './lineage-badge.ts'
-import { consumeIfGestured, isStrokeLocked } from './gesture-guard.ts'
-import { DRAWER_NAV_TAP_SELECTOR } from './drawer-navigation.ts'
+import { findBlockingModal, SHELL_DRAWER_DIALOG_SELECTOR } from './modal-scope.ts'
 
 // The custom client bundler cannot resolve `../` requires from src/client/effects,
 // so this mirrors the namespace id from src/client/i18n/locales.ts. Keep in sync.
@@ -323,20 +320,15 @@ const findViewportMeta = (): HTMLMetaElement | null =>
  *   every host rewrite, node replacement, or late injection, so
  *   env(safe-area-inset-top) stays the real status-bar / notch height instead
  *   of silently going stale when the host touches the meta.
- * - A theme-color meta tracks the shell background (the official theme is
- *   toggled by body[data-ds-dark-theme], which flips --dsw-alias-bg-base):
- *   Android then paints the status bar / URL bar with the page's own base
- *   color, so the status bar reads as part of the UI instead of a foreign
- *   strip. The drawer paints the same strip on iOS / notch displays.
+ * - The status-bar color is NOT this plugin's: the host ThemePresenter owns the
+ *   status-bar metadata and follows the computed body background, so a second
+ *   writer here only produced a conflicting tag.
  * - gesturestart is suppressed as the legacy-iOS fallback for double-tap
  *   zoom; modern browsers are covered by the stylesheet's
  *   touch-action: manipulation (which keeps pan and pinch zoom).
  */
 export function installPhoneChrome(ctx: ClientContext): void {
-  installMobileEffect(ctx, 'dsh-maestro-mobile: status bar theme + viewport + zoom guard', () => {
-    const themeMeta = document.createElement('meta')
-    themeMeta.name = 'theme-color'
-    const bodyBg = (): string => getComputedStyle(document.body).backgroundColor
+  installMobileEffect(ctx, 'dsh-maestro-mobile: viewport + zoom guard', () => {
     let originalViewport: string | null = null
     let observedMeta: HTMLMetaElement | null = null
     // Our own write retriggers the observers; the equality check in
@@ -375,22 +367,15 @@ export function installPhoneChrome(ctx: ClientContext): void {
     attachMetaObserver()
     assertViewport()
 
-    const observer = new MutationObserver(() => {
-      themeMeta.content = bodyBg()
-    })
-    observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] })
     const onGestureStart = (event: Event) => event.preventDefault()
     document.addEventListener('gesturestart', onGestureStart)
     // The iOS zoom-guard marker lives in installIosZoomGuard (ungated): this
     // effect only arms on the phone breakpoint, so it must neither set nor
     // clear a marker it does not own — clearing here would drop the floor on
     // a wide iPad the moment this branch disarms.
-    themeMeta.content = bodyBg()
-    if (themeMeta.parentElement === null) document.head.appendChild(themeMeta)
     return () => {
       metaObserver.disconnect()
       headObserver.disconnect()
-      observer.disconnect()
       document.removeEventListener('gesturestart', onGestureStart)
       const viewport = findViewportMeta()
       // Hand the meta back only if it still holds OUR content; a host value
@@ -398,151 +383,42 @@ export function installPhoneChrome(ctx: ClientContext): void {
       if (viewport !== null && originalViewport !== null && viewport.content === VIEWPORT_CONTENT) {
         viewport.content = originalViewport
       }
-      themeMeta.remove()
     }
   })
 }
-
-
-
-
 
 /**
- * Drawer close interactions that are plain event listeners, not DOM
- * reconciliation:
- * - Escape closes the drawer (yielding to any open modal dialog, which owns
- *   its own Escape handling).
- * - Tapping a navigation target inside the drawer (session row, global panel
- *   entry, task board / ssh takeover entries, search results) closes the
- *   drawer so the content it opened gets the whole screen. Session-row action
- *   buttons (kebab) are excluded — they open a menu that must survive the tap.
+ * Escape closes the drawer where the host does not own it.
+ *
+ * Below 768px the host turns the sidebar into a drawer and hands the open one a
+ * real modal layer (`useModalLayer(column, drawer && !collapsed, toggleSidebar)` in
+ * dsh-client-ui-sidebar/SidebarRoot): Escape, the focus trap and focus restore are the
+ * host's. Above that width the host runs no drawer and installs no layer, while this
+ * plugin still draws one, so this keydown is the tablet's only Escape and it stays.
+ *
+ * The tap-to-close paths that used to live here are gone, not fixed: they resolved the
+ * drawer as the frame's first element child, which in drawer mode is the host's
+ * `div[data-sidebar-mask]`, so every tap check answered false and the observer watched
+ * the mask for a selection that lives in the column. `drawer-dom.ts` is the resolver
+ * that works and the swipe layer uses it; an open drawer closes through the host mask,
+ * the host opener or navigation, and nothing here has to guess which node is the drawer.
  */
 export function installOverlayInteractions(ctx: ClientContext): void {
-  installMobileEffect(ctx, 'dsh-maestro-mobile: drawer close (Escape + navigate)', () => {
-    const toggleSidebar = (): void => ctx.layout.toggleSidebar()
-    const drawerOpen = (): boolean => {
-      const frame = getFrame()
-      return frame !== null && !frame.hasAttribute('data-sidebar-collapsed')
-    }
-    const closeDrawer = (): void => {
-      toggleSidebar()
-    }
+  installMobileEffect(ctx, 'dsh-maestro-mobile: drawer close (Escape)', () => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
-      if (document.querySelector('[aria-modal="true"]') !== null) return
-      if (drawerOpen()) toggleSidebar()
+      // The host drawer owns its own Escape while it is open; its dialog marker is what
+      // says so, and acting again would toggle the drawer straight back open.
+      if (document.querySelector(SHELL_DRAWER_DIALOG_SELECTOR) !== null) return
+      if (findBlockingModal() !== null) return
+      const frame = getFrame()
+      if (frame === null || frame.hasAttribute('data-sidebar-collapsed')) return
+      ctx.layout.toggleSidebar()
     }
-    // Capture phase: run before the shell or a plugin processes the click,
-    // so takeover panels never render under the open drawer.
-    const drawerRoot = (): HTMLElement | null =>
-      document.querySelector<HTMLElement>('[data-mobile-nav="frame"] > :first-child')
-
-    const shouldCloseOnTapInsideDrawer = (target: EventTarget | null): boolean => {
-      if (document.querySelector('[aria-modal="true"]') !== null) return false
-      if (!drawerOpen()) return false
-      if (!(target instanceof Element)) return false
-      const drawer = drawerRoot()
-      if (drawer === null || !drawer.contains(target)) return false
-      if (target.closest('[class*="sessionRow"] button') !== null) return false
-      if (target.closest('[aria-haspopup]') !== null) return false
-      return target.closest(DRAWER_NAV_TAP_SELECTOR) !== null
-    }
-    // Touch path for session/search rows: never close the drawer from pointer
-    // events. Closing at pointerup (or deferring the close) races the browser's
-    // synthesized click; some iOS shells suppress that click entirely, so the
-    // row's onClick never runs. Instead arm the drawer to close on the *fact*
-    // of navigation: when the selected row's title changes, React has already
-    // opened the conversation, so the drawer can close safely.
-    // Ported from mexiaosqwq/dsh-web-mobile v2.2.0 (#32).
-    let lastTouchNavAt = 0
-    let navSignatureAtArm = ''
-    let navObserver: MutationObserver | null = null
-    let navTimer: number | null = null
-
-    const selectedRowSignature = (): string | null => {
-      const selected = drawerRoot()?.querySelector<HTMLElement>('[role="treeitem"][aria-selected="true"]')
-      const title = selected?.querySelector<HTMLElement>('[class*="_title"]')
-      return title?.textContent?.trim() ?? null
-    }
-
-    const disarmNav = (): void => {
-      navObserver?.disconnect()
-      navObserver = null
-      if (navTimer !== null) window.clearTimeout(navTimer)
-      navTimer = null
-      navSignatureAtArm = ''
-    }
-
-    const armNav = (): void => {
-      disarmNav()
-      navSignatureAtArm = selectedRowSignature() ?? ''
-      const root = drawerRoot()
-      if (root === null) return
-      navObserver = new MutationObserver(() => {
-        if (!drawerOpen()) {
-          disarmNav()
-          return
-        }
-        const signature = selectedRowSignature()
-        if (signature !== null && signature !== navSignatureAtArm) {
-          disarmNav()
-          closeDrawer()
-        }
-      })
-      navObserver.observe(root, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['aria-selected'],
-      })
-      navTimer = window.setTimeout(disarmNav, 2000)
-    }
-
-    const onDrawerClick = (event: MouseEvent): void => {
-      if (isStrokeLocked() || consumeIfGestured(event)) return
-      // A touch row-tap owns the close (pointerup or the navigation observer);
-      // let the row's click reach React without toggling the drawer twice.
-      if (performance.now() - lastTouchNavAt < 500) return
-      if (shouldCloseOnTapInsideDrawer(event.target)) closeDrawer()
-    }
-
-    const onDrawerPointerUp = (event: PointerEvent): void => {
-      if (isStrokeLocked() || consumeIfGestured(event)) return
-      if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return
-      const target = event.target
-      if (!(target instanceof Element)) return
-      if (!shouldCloseOnTapInsideDrawer(target)) return
-
-      const row = target.closest('[role="treeitem"]')
-      if (row !== null) {
-        lastTouchNavAt = performance.now()
-        if (row.getAttribute('aria-selected') === 'true') {
-          // Already-selected row will not navigate; closing immediately is safe.
-          closeDrawer()
-        } else {
-          // Unselected row: let navigation land, then close via the observer.
-          armNav()
-        }
-        return
-      }
-
-      // Non-row nav targets (newSession / taskboard / ssh / search rows that
-      // are not treeitems): the pointerup close path is still correct.
-      closeDrawer()
-    }
-
     document.addEventListener('keydown', onKeyDown, true)
-    document.addEventListener('click', onDrawerClick, true)
-    document.addEventListener('pointerup', onDrawerPointerUp, true)
-    return () => {
-      disarmNav()
-      document.removeEventListener('keydown', onKeyDown, true)
-      document.removeEventListener('click', onDrawerClick, true)
-      document.removeEventListener('pointerup', onDrawerPointerUp, true)
-    }
+    return () => document.removeEventListener('keydown', onKeyDown, true)
   })
 }
-
 
 /**
  * Register the shared DOM reconciler tasks. Returns a disposer that
@@ -560,8 +436,6 @@ export function registerReconcileTasks(ctx: ClientContext): () => void {
     addReconcilerTask(createPreviewCloseTask()),
     addReconcilerTask(createSheetRiseTask()),
     addReconcilerTask(createStatsLineTask()),
-    addReconcilerTask(createJobsIndicatorTask()),
-    addReconcilerTask(createLineageBadgeTask()),
     // Legacy overlay task migrated to shell.overlay slot (ShellOverlay.tsx) — DSH-native
   ]
   return () => {

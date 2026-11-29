@@ -289,15 +289,6 @@
       "note": "settings group heading sizing"
     },
     {
-      "id": "market-installed-row",
-      "kind": "hash",
-      "needle": "irow",
-      "owner": "dshmarket",
-      "lazy": true,
-      "state": "open Settings → plugin market",
-      "note": "installed-plugin row wrap (outer rows only; irowActions/irowTrailing are excluded)"
-    },
-    {
       "id": "gitgraph-chip",
       "kind": "marker",
       "needle": "[data-gitgraph-chip]",
@@ -305,15 +296,6 @@
       "lazy": true,
       "state": "open a session inside a git repository",
       "note": "dock chip reparented above the composer"
-    },
-    {
-      "id": "jobs-indicator",
-      "kind": "marker",
-      "needle": "[data-jobs-count]",
-      "owner": "dsh-client-ui-jobs",
-      "lazy": true,
-      "state": "have a background job running",
-      "note": "jobs chip compacting rule. The trigger carries no marker of its own: it is identified inside the actions band by the roles its neighbours declare (subagent catalog aria-haspopup=tree, Team action aria-haspopup=dialog) plus its own leading count badge or live state dot, which is also what excludes the icon-led schedule catalog. 0.1.7 moved the subagent catalog into the band at order -30, ahead of the jobs control, so the previous read-the-first-accordion rule marked the lineage trigger. A stray data-jobs-count on another control still HITs the scanner while the chip stays wide, so verify with probe:jobs-chip"
     },
     {
       "id": "aionui-explorer",
@@ -423,24 +405,6 @@
       "note": "0.1.7+: the header element is gone; seat children are div.titleRow (first) + div.tabs (last). Mobile titleRow/cluster/crumbs rules anchor here."
     },
     {
-      "id": "session-header-lineage-trigger",
-      "kind": "marker",
-      "needle": "[data-subagent-action] button[class*=\"_trigger\"]",
-      "owner": "dsh-client-ui-subagent",
-      "lazy": true,
-      "state": "session with subagents (running or idle)",
-      "note": "0.1.7+ moved the trigger out of the crumbs nav into the title cluster. 0.2.2 declares it aria-haspopup=\"dialog\" (was \"tree\"), so the old aria needle matched nothing for a release; the badge and the touch shim anchor on the data-subagent-action marker plus the trigger class fragment instead. 0.2.2 also wraps the glyph in span[class*=activitySlot] and the sentence in span[data-subagent-count], which is what the collapse rule keys on (see probe:lineage-chip)."
-    },
-    {
-      "id": "session-header-lineage-catalog",
-      "kind": "marker",
-      "needle": "[class*=\"_menu\"] > [role=\"tree\"]",
-      "owner": "dsh-client-ui-subagent",
-      "lazy": true,
-      "state": "open the lineage chip's catalog",
-      "note": "the chip's catalog is portalled to document.body, so the touch shim's synthetic-hover swallow needs this second scope beside the chip box marker (data-lineage-root). Both were named by CSS-module hashes before 0.1.7 and matched nothing after the rebuild, which silently disabled the swallow; gate with probe:lineage-chip"
-    },
-    {
       "id": "session-header-utilities",
       "kind": "marker",
       "needle": "[class*=\"headerUtilities\"]",
@@ -495,15 +459,6 @@
       "note": "the drawer opener must be tappable, not merely present: 0.2.2 masks the title cluster and a control jutting outside it is painted and hit-tested away"
     },
     {
-      "id": "mobile-nav-backdrop",
-      "kind": "interactive",
-      "needle": "[data-mobile-nav=\"backdrop\"]",
-      "owner": "dsh-maestro-mobile",
-      "lazy": true,
-      "state": "open the drawer",
-      "note": "the backdrop is the tap target that closes the drawer; it must be hit-testable, not just painted"
-    },
-    {
       "id": "sidebar-drawer-dialog",
       "kind": "marker",
       "needle": "[data-shortcut-modal=\"sidebar\"]",
@@ -528,15 +483,6 @@
       "owner": "dsh-client-ui-layout",
       "lazy": false,
       "note": "the drawer element itself: CSS anchor for the off-canvas rules and the JS target of the follow transform and slot measurement"
-    },
-    {
-      "id": "session-header-lineage-count",
-      "kind": "marker",
-      "needle": "[data-subagent-count]",
-      "owner": "dsh-client-ui-subagent",
-      "lazy": true,
-      "state": "session with subagents (running or idle)",
-      "note": "the \"N subagents\" sentence span. The compact badge hides THIS and keeps the glyph slot, so a collapse written as \"hide every direct span\" takes the users icon with it when upstream wraps it (measured 0.2.2-rc.5: empty circle, users svg 0x0). probe:lineage-chip fails if the glyph stops painting or the sentence starts stretching the badge"
     },
     {
       "id": "session-header-menu-trigger",

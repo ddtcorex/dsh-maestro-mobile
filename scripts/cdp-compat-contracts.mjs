@@ -181,8 +181,9 @@ async function main() {
     console.log(picked === null
       ? 'drive: no session row to open; session-gated contracts stay SKIP'
       : `drive: opened session "${picked}" (${openControl === null ? 'row click, no visible opener' : 'drawer'})`)
-    // Let the conversation render, then close the drawer through the plugin's
-    // own backdrop so the scans read the on-screen header, not the overlay.
+    // Let the conversation render, then close the drawer through the host's own
+    // dimming layer so the scans read the on-screen header, not the overlay. The
+    // plugin ships no backdrop (see tests/host-covered-features.test.ts).
     await waitFor('active conversation phase', timeoutMs, async () => {
       try {
         return await client.evaluate(`document.querySelector('[data-phase="active"]') !== null || document.querySelectorAll('[class*="_bubble"]').length > 0`)
@@ -190,7 +191,7 @@ async function main() {
         return false
       }
     }).catch(() => null)
-    await client.evaluate(`document.querySelector('[data-mobile-nav="backdrop"]')?.click()`).catch(() => {})
+    await client.evaluate(`document.querySelector('[data-sidebar-mask]')?.click()`).catch(() => {})
     await sleep(600)
 
     // Collect every class fragment on the page once, then test each needle.

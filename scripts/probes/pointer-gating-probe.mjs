@@ -20,7 +20,7 @@ const DEFAULT_URL = 'http://127.0.0.1:3080/'
 const DEFAULT_TIMEOUT_MS = 30_000
 const FRAME_SELECTOR = '[data-mobile-nav="frame"]'
 const MOBILE_STYLE_SELECTOR = 'style[data-plugin="@ddtcorex/dsh-maestro-mobile"]'
-const CONTROLS = ['[data-mobile-nav="toggle"]', '[data-mobile-nav="fab"]', '[data-mobile-nav="backdrop"]']
+const CONTROLS = ['[data-mobile-nav="toggle"]', '[data-mobile-nav="fab"]']
 
 const results = []
 const report = (status, name, detail = '') => {
@@ -158,9 +158,11 @@ async function main() {
       }
     })
     pass('pointer.mobile-armed', `coarse=${mobile.coarse} frame=${mobile.frame}`)
-    // Which control is on screen depends on the drawer state: the backdrop with
-    // the drawer open, the FAB / header toggle with it closed. The cold-start
-    // page opens the drawer, so asserting "a FAB is visible" would be wrong.
+    // Which control is on screen depends on the drawer state and the screen: the
+    // host's own dimming layer while the drawer is open, the host's corner opener
+    // on the hero, the FAB / header toggle on a conversation. Any one of them is
+    // the arm signal; asserting a specific one would be wrong. The plugin ships no
+    // backdrop (tests/host-covered-features.test.ts).
     const controlState = await client.evaluate(`(() => {
       const visible = (selector) => {
         const element = document.querySelector(selector);
@@ -174,12 +176,13 @@ async function main() {
         collapsed: frame === null ? null : frame.hasAttribute('data-sidebar-collapsed'),
         fab: visible('[data-mobile-nav="fab"]'),
         toggle: visible('[data-mobile-nav="toggle"]'),
-        backdrop: visible('[data-mobile-nav="backdrop"]'),
+        opener: visible('[data-sidebar-opener]'),
+        mask: document.querySelectorAll('[data-sidebar-mask]').length === 1,
       };
     })()`)
     const controlOk = controlState.collapsed === true
-      ? controlState.fab || controlState.toggle
-      : controlState.backdrop
+      ? controlState.fab || controlState.toggle || controlState.opener
+      : controlState.mask
     if (controlOk) pass('pointer.mobile-controls', `collapsed=${controlState.collapsed} ${JSON.stringify(controlState)}`)
     else fail('pointer.mobile-controls', JSON.stringify(controlState))
 

@@ -277,14 +277,10 @@ export const SETTINGS_SHEET_CSS = `
   [class*="_panel"]:has([class*="_navList"]) [class*="_options"] [class*="section"],
   [class*="_panel"]:has([class*="_navList"]) [class*="_options"] [class*="catalog"],
   [class*="_panel"]:has([class*="_navList"]) [class*="_options"] [class*="group"],
-  [class*="_panel"]:has([class*="_navList"]) [class*="_options"] [class*="groupTitleRow"],
   [class*="_panel"]:has([class*="_navList"]) [class*="_options"] [class*="headerEnd"] {
     min-width: 0 !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
-  }
-  [class*="_panel"]:has([class*="_navList"]) [class*="_options"] [class*="groupTitleRow"] {
-    width: 100% !important;
   }
   [class*="_panel"]:has([class*="_navList"]) [class*="_options"] [class*="headerEnd"] {
     flex: 0 1 auto !important;
@@ -293,12 +289,6 @@ export const SETTINGS_SHEET_CSS = `
   [class*="_panel"]:has([class*="_navList"]) [class*="_options"] [class*="switcher"] {
     min-width: 0 !important;
     max-width: 100% !important;
-  }
-  [class*="_panel"]:has([class*="_navList"]) [class*="_options"] [class*="switcherLabel"] {
-    min-width: 0 !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
   }
   /* Bento: sections fill sheet on mobile */
   [class*="_panel"]:has([class*="_navList"]) [class*="_section"] {

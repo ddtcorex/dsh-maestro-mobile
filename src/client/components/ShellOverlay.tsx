@@ -5,16 +5,19 @@ import { getFrame, MOBILE_QUERY } from '../effects/phone-chrome.ts'
 import { isPanelOpen, fabMode, PANEL_MUTATION_ATTRIBUTE_FILTER } from '../effects/panel-presence.ts'
 
 export interface ShellOverlayProps extends PropsRuntime<'shell.overlay'>, PropsLocale<typeof NS> {
-  toggleSidebar: () => void
   /** Leave a sidebar panel and come back to the conversation (see panel-exit.ts). */
   exitPanel: () => void
 }
 
 /**
- * DSH-native shell overlay: backdrop + exit FAB rendered inside AppFrame's
- * overlayLayer (z20, pointer-events auto per child). Reuses DSH's
- * overlay container instead of manual frame.appendChild.
- * Drawer open state reads the same data-sidebar-collapsed that AppFrame owns.
+ * DSH-native shell overlay: the panel exit FAB, rendered inside AppFrame's
+ * overlayLayer (z20, pointer-events auto per child).
+ *
+ * No backdrop: the host's own drawer mask (`div[data-sidebar-mask]`, z 70) is
+ * the only dim layer, takes the dismiss tap and transitions itself, so a second
+ * one here painted underneath it and could never be hit (measured on
+ * 0.2.3-alpha.3: `elementFromPoint` outside the open drawer answers the host
+ * mask). See tests/host-covered-features.test.ts.
  *
  * The FAB has one face: while a panel owns the main column it returns to the
  * conversation (the only control on screen there — the session header does
@@ -22,7 +25,7 @@ export interface ShellOverlayProps extends PropsRuntime<'shell.overlay'>, PropsL
  * opener, so there is no hero FAB duplicating it (owner report 2026-11-06).
  * @param props - overlay props.
  */
-export function ShellOverlay({ toggleSidebar, exitPanel, t }: ShellOverlayProps) {
+export function ShellOverlay({ exitPanel, t }: ShellOverlayProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [narrow, setNarrow] = useState(() => window.matchMedia(MOBILE_QUERY).matches)
@@ -60,40 +63,28 @@ export function ShellOverlay({ toggleSidebar, exitPanel, t }: ShellOverlayProps)
 
   const mode = fabMode({ drawerOpen, panelOpen })
 
+  if (mode === 'hidden') return null
+
   return (
-    <>
-      {drawerOpen && (
-        <div
-          data-mobile-nav="backdrop"
-          data-shell-overlay-backdrop="true"
-          role="button"
-          aria-label={t('backdrop')}
-          onClick={() => toggleSidebar()}
-          style={{ pointerEvents: 'auto' }}
+    <button
+      type="button"
+      data-mobile-nav="fab"
+      data-shell-overlay-fab="true"
+      data-mobile-nav-fab-mode={mode}
+      aria-label={t('backToConversation')}
+      title={t('backToConversation')}
+      onClick={() => exitPanel()}
+      style={{ position: 'absolute', pointerEvents: 'auto' }}
+    >
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="18" height="18">
+        <path
+          d="M9.8 3.4 5.2 8l4.6 4.6"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-      )}
-      {mode !== 'hidden' && (
-        <button
-          type="button"
-          data-mobile-nav="fab"
-          data-shell-overlay-fab="true"
-          data-mobile-nav-fab-mode={mode}
-          aria-label={t('backToConversation')}
-          title={t('backToConversation')}
-          onClick={() => exitPanel()}
-          style={{ position: 'absolute', pointerEvents: 'auto' }}
-        >
-          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="18" height="18">
-            <path
-              d="M9.8 3.4 5.2 8l4.6 4.6"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-      )}
-    </>
+      </svg>
+    </button>
   )
 }

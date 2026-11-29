@@ -90,7 +90,8 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
        spans the full frame height (its absolute containing block is the
        frame's padding box, so the frame's own safe-area padding does NOT
        reach it). The drawer background paints the status-bar strip, which
-       the client's theme-color meta matches, so the strip reads seamless. */
+       the host's own status-bar metadata matches, so the strip reads
+       seamless. */
     padding-top: env(safe-area-inset-top, 0px) !important;
     padding-bottom: env(safe-area-inset-bottom, 0px) !important;
     box-sizing: border-box !important;
@@ -247,17 +248,6 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
   [data-mobile-nav="frame"] [class*="_footArea"]:has([class*="_triggerRow"] > :is(button[data-phase], div[role="status"])) [class*="_settingsArea"] button:not([data-phase]) {
     order: 1 !important;
     flex: 0 0 auto !important;
-  }
-  /* Maestro in footer.action must match Settings trigger on mobile — same 42h left-align */
-  [data-mobile-nav="frame"] [data-maestro-trigger] {
-    width: 100% !important;
-    justify-content: flex-start !important;
-    margin-inline: 0 !important;
-    padding-inline: 12px !important;
-    text-align: left !important;
-    height: 42px !important;
-    border-radius: 12px !important;
-    gap: 8px !important;
   }
 
   /* Bento Foot Card (B): footArea becomes a card grouping Files|Session log pills + Settings.
@@ -457,27 +447,6 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
   [data-phase="active"] [data-composer-seat] {
     padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
   }
-  /* Composer clearance (landscape keyboard band, upstream #245 port): while
-     the frame carries data-mobile-nav-composer-tight the sticky seat would
-     otherwise paint its editing row under the opaque session header, so the
-     seat outranks the header and the stats row yields its height to the edit
-     row. The stats row is plugin-owned ([data-mobile-nav="stats"]); hiding a
-     host dock row would need a hashed anchor and is deliberately out of scope. */
-  [data-mobile-nav="frame"][data-mobile-nav-composer-tight] [data-composer-seat] {
-    z-index: 31 !important;
-  }
-  /* Yield the stats row only in LANDSCAPE. In portrait the seat has room for
-     both rows, so hiding the secondary row just shortens the composer by one
-     row height (ported from mexiaosqwq/dsh-web-mobile v3.2.3 #258, field
-     measurement 402x684 portrait: seat 76px tight vs 106px otherwise, exactly
-     the stats row; that is the "input box shrank" report). The z-index rule
-     above is unaffected: in portrait it only keeps the seat above the header. */
-  @media (orientation: landscape) {
-    [data-mobile-nav="frame"][data-mobile-nav-composer-tight] [data-mobile-nav="stats"] {
-      display: none !important;
-    }
-  }
-
   /* --- Composer model selector: long names must not drop the toolbar to 2 lines ---
      The host ModelSelect trigger (class *_trigger) carries a long model label
      (e.g. "KiraAI - Hy3 Super Extended Reasoning Model"). The label already
@@ -848,169 +817,6 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
     max-width: none;
     max-height: min(420px, calc(100dvh - 120px));
   }
-  /* --- Background-job control (dsh-client-ui-jobs) ---
-     Upstream pins the labelled trigger at max-content width: with one job
-     running it measured 179x28px inside the 390px header and crushed the
-     session title (crumbs) to 30px, which is what the session header's own
-     crowding rules were compensating for elsewhere. Collapse it to the same
-     28px circle as the drawer and right-sidebar toggles and keep the count as
-     a badge. The accessible name is untouched, so the sentence upstream
-     renders stays available to assistive tech. */
-  [data-mobile-nav="jobs"] {
-    display: inline-grid !important;
-    place-items: center !important;
-    box-sizing: border-box !important;
-    position: relative !important;
-    width: 28px !important;
-    height: 28px !important;
-    min-height: 28px !important;
-    padding: 0 !important;
-    gap: 0 !important;
-    border-radius: 999px !important;
-  }
-  /* The sentence and the chevron are what made the control wide; the badge and
-     the dots carry the state instead. Only the chevron goes: upstream renders a
-     live job as an animated 3x3 matrix <svg> on the same level (it carries the
-     triggerDot class), and hiding every direct-child svg took the loading
-     animation with it — with a job running the control showed a bare badge. */
-  [data-mobile-nav="jobs"] [class*="_count"],
-  [data-mobile-nav="jobs"] > svg:not([class*="_triggerDot"]) {
-    display: none !important;
-  }
-  /* An idle session renders no state dot (upstream draws one only for a live
-     job), so the control would collapse to a bare badge: keep a neutral dot as
-     its glyph, and let the live dot take over as soon as one appears. */
-  [data-mobile-nav="jobs"]:not(:has([class*="_triggerDot"]))::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--dsw-alias-label-dimmed, #b9bdc4);
-  }
-  [data-mobile-nav="jobs"]::after {
-    content: attr(data-jobs-count) !important;
-    position: absolute !important;
-    top: -3px !important;
-    right: -4px !important;
-    box-sizing: border-box !important;
-    min-width: 15px !important;
-    height: 15px !important;
-    padding: 0 3px !important;
-    border-radius: 999px !important;
-    background: var(--dsw-alias-state-business-primary, #4f6ef7);
-    color: var(--dsw-alias-label-primary-foreground, #ffffff);
-    font-size: 10px !important;
-    line-height: 15px !important;
-    font-weight: 600 !important;
-    text-align: center !important;
-  }
-  /* --- Subagent lineage badge (dsh-client-ui-subagent) ---
-     Same treatment as the jobs control above: upstream's "N subagent(s)"
-     sentence pinned the trigger at 81px max-content and crushed the session
-     title. Collapse it to a 28px circle keeping its chevron, with the count
-     as a badge. The accessible name is untouched, so assistive tech still
-     hears the full sentence. */
-  [data-mobile-nav="lineage"] {
-    display: inline-grid !important;
-    place-items: center !important;
-    box-sizing: border-box !important;
-    position: relative !important;
-    width: 28px !important;
-    height: 28px !important;
-    min-height: 28px !important;
-    padding: 0 !important;
-    gap: 0 !important;
-    border-radius: 999px !important;
-  }
-  /* The sentence span is what made the control wide; the glyph stays (unlike
-     jobs there is no live-dot variant to preserve).
-     0.2.2 moved that glyph INTO a direct span child: the trigger is now
-     span.activitySlot (users icon, plus the running StateDot) followed by
-     span.count (the sentence), so the blanket direct-span rule this replaced hid
-     the icon together with the text and left an empty 28px circle whose only
-     content was the count pill (measured live 2026-11-20 on 0.2.2-rc.5 at
-     390px, dark and light: activitySlot display none, users svg rect 0x0).
-     Hide what carries no glyph of its own, and the sentence by the marker
-     upstream puts on it, never a slot that carries one. */
-  [data-mobile-nav="lineage"] > [data-subagent-count],
-  [data-mobile-nav="lineage"] > span:not(:has(> svg)) {
-    display: none !important;
-  }
-  /* The slot upstream wraps the glyph in: keep it a centered flex box inside
-     our 28px circle, and give it the 15px box upstream's own compact container
-     query uses for the same control at the same widths. */
-  [data-mobile-nav="lineage"] > span:has(> svg) {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 15px !important;
-    height: 15px !important;
-  }
-  /* Running subagents: upstream's StateDot is not a dot but a 14px animated
-     spinner (svg[data-state="ongoing"], track plus dash arc, 1.5s rotation),
-     drawn BESIDE the users glyph inside the same activity slot. A 28px circle
-     holds one glyph, so while it runs the spinner takes the slot and the users
-     icon steps aside; when the last subagent settles the spinner leaves the DOM
-     and the glyph comes back on its own. Both rules key on upstream's own
-     data-state marker, never on a hash or the running-dot class fragment (an
-     earlier fix hid that fragment and killed the spinner with it). */
-  [data-mobile-nav="lineage"] > span:has(> svg[data-state="ongoing"]) > svg[data-state="ongoing"] {
-    display: block !important;
-    width: 15px !important;
-    height: 15px !important;
-  }
-  [data-mobile-nav="lineage"] > span:has(> svg[data-state="ongoing"]) > svg:not([data-state]) {
-    display: none !important;
-  }
-  [data-mobile-nav="lineage"]::after {
-    content: attr(data-lineage-count) !important;
-    position: absolute !important;
-    /* Same outside-corner seat as the jobs badge so the two 28px controls
-       read as twins. (On ≤0.1.6 this hung inside because the trigger's own
-       ellipsis overflow and the crumbs nav clipped anything outside; on
-       0.1.7 the trigger lives in the title cluster with no clipping
-       ancestor, verified live.) */
-    top: -3px !important;
-    right: -4px !important;
-    box-sizing: border-box !important;
-    min-width: 15px !important;
-    height: 15px !important;
-    padding: 0 3px !important;
-    border-radius: 999px !important;
-    background: var(--dsw-alias-state-business-primary, #4f6ef7);
-    color: var(--dsw-alias-label-primary-foreground, #ffffff);
-    font-size: 10px !important;
-    line-height: 15px !important;
-    font-weight: 600 !important;
-    text-align: center !important;
-  }
-  /* Breathing room between the title ellipsis and the lineage badge: the
-     switcher's "…" ends exactly where the trigger begins, merging into
-     "…1" (measured live at 390px). A fixed margin separates them; the
-     switcher absorbs it via flex. */
-  [data-mobile-nav="frame"] [data-phase] [data-slot="conversation.session.header"] > header [class*="_crumbs"] [class*="_root"]:not([class*="_switcherRoot"]):has(> button[class*="_trigger"]) {
-    margin-left: 6px !important;
-  }
-  /* Dock the job list under the session header. Upstream anchors this popover
-     to the jobs root, but the header-crowding rule above sets that root to
-     position: static, so the absolute panel resolved against a distant
-     containing block and rendered at y=849 — entirely below the 844px viewport,
-     which is the reported "open it and the list is not there". Fixed
-     positioning ignores both the lost anchor and the overflow:hidden ancestors
-     ([data-phase], .centerCol); 76px is the header's own min-height and the
-     safe-area inset keeps the panel below a notched status bar. Full width, so
-     the mono job labels keep every pixel a phone can give them.
-     (Third-party seat playbook: tests/trailing-lane-seat-guard.test.ts — the
-     upstream v3.0.5 card-anchor recipe for panels on collapsible roots.) */
-  [data-mobile-nav="frame"] [data-phase] [data-slot="conversation.session.header"] > header [class*="_root"]:has(> [data-mobile-nav="jobs"]) > ul[class*="_menu"] {
-    position: fixed !important;
-    top: calc(76px + env(safe-area-inset-top, 0px)) !important;
-    left: 8px !important;
-    right: 8px !important;
-    width: auto !important;
-    max-width: none !important;
-    max-height: min(420px, calc(100dvh - 92px - env(safe-area-inset-top, 0px))) !important;
-  }
   /* --- Session header on 0.1.7+ (upstream replaced <header> with divs) ---
      0.1.7 removed the <header> element from the session header seat: its
      children are now div.titleRow (titleCluster | headerUtilities |
@@ -1270,24 +1076,8 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
     max-width: max-content !important;
     white-space: nowrap !important;
   }
-  /* Lineage root gap + jobs menu dock + popover clamp, re-anchored (the
-     pre-0.1.7 rules above carry the rationale). The gutter covers a lineage
-     chip rendered inside a crumb, beside that crumb's own title, where the
-     crumb's 2px gap is the only other spacing; the band's chips are spaced by
-     the band gap instead, and adding this gutter there would space them by
-     which neighbour a chip has (see the actions-cluster rule). */
-  [data-mobile-nav="frame"] [data-phase] [data-slot="conversation.session.header"] [class*="_crumbs"] [class*="_root"]:not([class*="_switcherRoot"]):has(> button[class*="_trigger"]) {
-    margin-left: 6px !important;
-  }
-  [data-mobile-nav="frame"] [data-phase] [data-slot="conversation.session.header"] [class*="_root"]:has(> [data-mobile-nav="jobs"]) > ul[class*="_menu"] {
-    position: fixed !important;
-    top: calc(76px + env(safe-area-inset-top, 0px)) !important;
-    left: 8px !important;
-    right: 8px !important;
-    width: auto !important;
-    max-width: none !important;
-    max-height: min(420px, calc(100dvh - 92px - env(safe-area-inset-top, 0px))) !important;
-  }
+  /* Header popovers clamp to the viewport. The pre-0.1.7 rules above carry
+     the rationale. */
   [data-mobile-nav="frame"] [data-phase] [data-slot="conversation.session.header"] ul[class*="_menu"] {
     left: 8px !important;
     right: auto !important;

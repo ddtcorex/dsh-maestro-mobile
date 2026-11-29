@@ -14,19 +14,6 @@ const question = read('src/client/effects/question-fullscreen.ts')
 // went with the guard itself: the host now skips the session-switch focus on
 // its own, so there is no window left to observe.
 
-test('the stats row is yielded only in landscape, so portrait keeps its composer height', () => {
-  const rule = '[data-mobile-nav-composer-tight] [data-mobile-nav="stats"] {'
-  const occurrences = layout.split(rule).length - 1
-  assert.equal(occurrences, 1, 'the tight rule must exist exactly once')
-  // It has to sit inside the landscape media block: the block opens before the
-  // rule and the nearest media query above it is the orientation one.
-  const ruleAt = layout.indexOf(rule)
-  const mediaAt = layout.lastIndexOf('@media (orientation: landscape) {', ruleAt)
-  assert.ok(mediaAt > 0, 'the tight rule is not inside an orientation media query')
-  const between = layout.slice(mediaAt, ruleAt)
-  assert.equal((between.match(/\{/g) ?? []).length, 1, 'the rule escaped the media block')
-})
-
 test('the question card lookup is scoped to the composer seat and cached', () => {
   assert.match(question, /seatCache/u, 'seat must be cached')
   assert.match(question, /cardCache/u, 'card must be cached')

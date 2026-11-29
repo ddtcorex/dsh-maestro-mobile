@@ -47,9 +47,12 @@ test('the overlay consults the panel predicate, not absence alone', () => {
   assert.match(overlay, /fabMode\(/)
 })
 
-test('the overlay keeps the backdrop toggle and routes the FAB to exit only', () => {
-  // The backdrop click-to-close drawer still routes through toggleSidebar.
-  assert.match(overlay, /toggleSidebar\(\)/)
+test('the overlay renders the exit FAB and nothing that dims the page', () => {
+  // The dimming layer and its dismiss tap are the host's (`div[data-sidebar-mask]`,
+  // z 70, click-to-close). A second one here painted underneath the host mask and
+  // could never be hit, so it is gone: see tests/host-covered-features.test.ts.
+  assert.doesNotMatch(overlay, /data-mobile-nav="backdrop"/)
+  assert.doesNotMatch(overlay, /toggleSidebar/)
   assert.match(overlay, /data-mobile-nav-fab-mode=\{mode\}/)
   assert.match(overlay, /backToConversation/)
   // The hero face is gone: no second drawer opener next to the host's own one.

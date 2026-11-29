@@ -22,7 +22,6 @@ const MOBILE_FRAME_SELECTOR = '[data-mobile-nav="frame"]';
 // The drawer column is the host's sidebarCol. 0.2.2-alpha.3 prepends a
 // drawerMask element to the frame, so "> :first-child" now names the mask.
 const MOBILE_DRAWER_SELECTOR = '[data-mobile-nav="frame"] > [class*="_sidebarCol"]';
-const MOBILE_BACKDROP_SELECTOR = '[data-mobile-nav="backdrop"]';
 const MOBILE_TOGGLE_SELECTOR = '[data-mobile-nav="toggle"]';
 const MOBILE_FAB_SELECTOR = '[data-mobile-nav="fab"]';
 // The host mounts its own drawer opener in the frame's window-chrome seat. From
@@ -423,18 +422,20 @@ async function runCoreScenario(client, config, signal, pageErrors) {
   })()`).catch(() => ({ rows: -1, picked: null }));
   if (sessionPicked.picked === null) check('mobile.session-open', false, `no session row to open (rows=${sessionPicked.rows})`);
   else check('mobile.session-open', true, sessionPicked.picked);
-  await client.evaluate(`document.querySelector('[data-mobile-nav="backdrop"]')?.click()`).catch(() => {});
+  // The dimming layer is the host's own drawerMask from 0.2.2-alpha.3 on (the
+  // plugin's backdrop is gone, see tests/host-covered-features.test.ts); it
+  // carries the click-to-close handler.
+  await client.evaluate(`document.querySelector(${JSON.stringify(MOBILE_HOST_MASK_SELECTOR)})?.click()`).catch(() => {});
   await sleep(400, signal);
 
-  // Drawer state: open = backdrop present, frame without data-sidebar-collapsed,
-  // first frame child (the drawer) with positive size; closed = collapsed frame
-  // and no backdrop.
+  // Drawer state: open = frame without data-sidebar-collapsed and the drawer
+  // column at a positive size; closed = collapsed frame. The host mask is
+  // always mounted in drawer mode, so its presence says nothing about state.
   const drawerStateProbe = async () => client.evaluate(`(() => {
     const frame = document.querySelector(${JSON.stringify(MOBILE_FRAME_SELECTOR)});
     const drawer = document.querySelector(${JSON.stringify(MOBILE_DRAWER_SELECTOR)});
     const rect = drawer === null ? null : drawer.getBoundingClientRect();
     return {
-      backdrop: document.querySelector(${JSON.stringify(MOBILE_BACKDROP_SELECTOR)}) !== null,
       collapsed: frame === null ? null : frame.hasAttribute('data-sidebar-collapsed'),
       drawerWidth: rect === null ? 0 : rect.width,
       drawerHeight: rect === null ? 0 : rect.height,
@@ -444,9 +445,9 @@ async function runCoreScenario(client, config, signal, pageErrors) {
     try {
       const state = await drawerStateProbe();
       if (wantOpen) {
-        return state.backdrop && state.collapsed === false && state.drawerWidth > 0 && state.drawerHeight > 0 ? state : null;
+        return state.collapsed === false && state.drawerWidth > 0 && state.drawerHeight > 0 ? state : null;
       }
-      return state.collapsed === true && !state.backdrop ? state : null;
+      return state.collapsed === true ? state : null;
     } catch {
       return null;
     }
@@ -532,21 +533,20 @@ async function runCoreScenario(client, config, signal, pageErrors) {
       const viewport = await client.evaluate('({ width: innerWidth, height: innerHeight })');
       const backdropX = (drawerRect.right + viewport.width) / 2;
       const backdropY = viewport.height / 2;
-      // The scrim is either the plugin's own backdrop or, from 0.2.2-alpha.3,
-      // the host's drawerMask that sits above it; both dismiss the drawer, so
-      // accept whichever one owns the point.
+      // The scrim is the host's drawerMask (the plugin ships no backdrop); it is
+      // what owns the dismiss tap outside the drawer.
       const overBackdrop = await client.evaluate(`(() => {
-        const SCREENS = ${JSON.stringify([MOBILE_BACKDROP_SELECTOR, MOBILE_HOST_MASK_SELECTOR])};
+        const SCREENS = ${JSON.stringify([MOBILE_HOST_MASK_SELECTOR])};
         const element = document.elementFromPoint(${backdropX}, ${backdropY});
         return element !== null && SCREENS.some((selector) => element.closest(selector) !== null);
       })()`);
       if (!overBackdrop) {
-        check('mobile.backdrop.point', false, `(${Math.round(backdropX)}, ${Math.round(backdropY)}) not over backdrop`);
+        check('mobile.mask.point', false, `(${Math.round(backdropX)}, ${Math.round(backdropY)}) not over the dimming layer`);
         drawerUsable = false;
       } else {
         await clickPoint(client, backdropX, backdropY);
-        if (!(await waitDrawerChecked('mobile backdrop close', false, 'mobile.drawer.backdrop-close'))) drawerUsable = false;
-        if (drawerUsable) pass('mobile.drawer.backdrop', `drawerWidth=${Math.round(drawerRect.width)} clickX=${Math.round(backdropX)}`);
+        if (!(await waitDrawerChecked('mobile mask close', false, 'mobile.drawer.mask-close'))) drawerUsable = false;
+        if (drawerUsable) pass('mobile.drawer.mask', `drawerWidth=${Math.round(drawerRect.width)} clickX=${Math.round(backdropX)}`);
       }
     }
 
@@ -814,12 +814,16 @@ async function runGitgraphScenario(client, config, signal) {
 // chips in an invisible column underneath the overlapping Filter button.
 async function runMarketScenario(client, config, signal) {
   // Step 0: neutral start. The core/gitgraph scenarios close the drawer right
-  // before this one runs; its fade-out backdrop can still cover the toggle
-  // for ~300ms and would defeat the element-from-point guard in
-  // clickSelector. Wait for the backdrop to unmount first.
-  await waitFor('backdrop unmounted', config.timeoutMs, signal, async () => {
-    const present = await client.evaluate(`document.querySelector(${JSON.stringify(MOBILE_BACKDROP_SELECTOR)}) !== null`);
-    return !present || null;
+  // before this one runs; the host mask stays mounted but fades its opacity to
+  // 0, and until it does it can still cover the toggle and defeat the
+  // element-from-point guard in clickSelector. Wait for it to stop painting.
+  await waitFor('mask faded out', config.timeoutMs, signal, async () => {
+    const faded = await client.evaluate(`(() => {
+      const mask = document.querySelector(${JSON.stringify(MOBILE_HOST_MASK_SELECTOR)});
+      if (mask === null) return true;
+      return getComputedStyle(mask).opacity === '0' || getComputedStyle(mask).pointerEvents === 'none';
+    })()`);
+    return faded || null;
   });
 
   // Step 1: open the drawer.
