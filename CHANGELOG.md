@@ -6,6 +6,20 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+## [1.13.2] - 2026-11-29
+
+### Changed
+
+- The `react` client peer is `^19.3.1` instead of `^18.2.0`. DSH 0.2.3-alpha.3 runs the Web client on React 19.3 and no longer supports React 18, and the plugin exists only inside that client. Shipped as a patch, matching the 2026-10-07 peer floor raise (1.7.1), and the peer stays optional.
+- Client slot imports, the `LocaleNamespaceMap` augmentation and the `tsconfig.client.json` path alias name `@deepseek-ai/dsh-client-ui-slots/client`. alpha.3 turned the package root into an empty Host entry and removed its types path, which made `PropsRuntime<'shell.overlay'>` resolve to `never` and broke `pnpm verify`.
+- The thirteen `dsh-client`/`dsh-api` devDependencies, `HOST_RELEASE_UNDER_TEST` and `CORDIS_RELEASE_UNDER_TEST` follow the runtime: `0.2.3-alpha.3` and cordis `4.2.0-alpha.2`.
+- `tests/react-platform.test.ts` pins the peer and the type packages to major 19.
+
+### Fixed
+
+- `pnpm contracts:cdp` can open a session again. On alpha.3 the hero screen hides the session header that carries the plugin's drawer toggle, and the FAB only paints while a panel is open, so the scan found no open control, left 36 session-gated contracts at SKIP and reported one non-lazy contract as MISS although the control exists. The drive no longer requires an opener and clicks the session row directly. Measured: `hit=24 skip=36 miss=1`, exit 1 before; `hit=27 skip=34 miss=0`, exit 0 after.
+
+
 ## [1.13.1] - 2026-11-26
 
 ### Changed
