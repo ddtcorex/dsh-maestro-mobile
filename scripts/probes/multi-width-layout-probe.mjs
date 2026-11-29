@@ -44,7 +44,7 @@ const TOGGLE_SELECTOR = 'button[data-mobile-nav="toggle"]'
  */
 const OPENER_SELECTOR = '[data-slot="shell.leading"] button[data-sidebar-opener]'
 const MOBILE_STYLE_SELECTOR = 'style[data-plugin="@ddtcorex/dsh-maestro-mobile"]'
-const CONTROLS = ['[data-mobile-nav="toggle"]', '[data-mobile-nav="fab"]', '[data-mobile-nav="backdrop"]']
+const CONTROLS = ['[data-mobile-nav="toggle"]', '[data-mobile-nav="fab"]']
 
 /**
  * Every scene is a full page navigation with its own viewport and touch
@@ -270,8 +270,8 @@ async function revealHeader(client, timeoutMs) {
   })
   if (!mounted) return `session row clicked (${row.label}) but the toggle never mounted`
   // The row click can leave the drawer open over the header; close it through
-  // the plugin's own backdrop so the icon assertion reads the on-screen header.
-  await client.evaluate(`document.querySelector('[data-mobile-nav="backdrop"]')?.click()`)
+  // the host's dimming layer so the icon assertion reads the on-screen header.
+  await client.evaluate(`document.querySelector('[data-sidebar-mask]')?.click()`)
   await sleep(300)
   return `session row clicked (${row.label})`
 }
@@ -351,7 +351,7 @@ async function assertDesktop(client, scene, timeoutMs) {
   if (!state.frame) pass(`${prefix}.frame-absent`, 'no frame marker')
   else fail(`${prefix}.frame-absent`, 'frame marker present at desktop width')
   if (state.controls.every((visible) => visible === false)) {
-    pass(`${prefix}.controls-hidden`, 'toggle/fab/backdrop all hidden')
+    pass(`${prefix}.controls-hidden`, 'toggle/fab hidden')
   } else {
     fail(`${prefix}.controls-hidden`, `visible=${state.controls.filter(Boolean).length}`)
   }

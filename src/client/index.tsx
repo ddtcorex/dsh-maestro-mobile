@@ -3,17 +3,14 @@ import { MobileNavToggle } from './components/MobileNavToggle.tsx'
 import { ShellOverlay } from './components/ShellOverlay.tsx'
 import { MOBILE_CSS } from './styles/index.ts'
 
-import { installFrameController, installOverlayInteractions, installPhoneChrome, installReconciler, registerReconcileTasks, installIosZoomGuard, addReconcilerTask, MOBILE_QUERY } from './effects/phone-chrome.ts'
+import { installFrameController, installOverlayInteractions, installPhoneChrome, installReconciler, registerReconcileTasks, installIosZoomGuard, addReconcilerTask } from './effects/phone-chrome.ts'
 import { createPanelExit, installPanelRowExit } from './effects/panel-exit.ts'
 import { mountPluginStylesheet } from './effects/plugin-stylesheet.ts'
-import { installSubagentChipTouch } from './effects/subagent-chip-touch.ts'
 import { installSelectionScope } from './effects/selection-scope.ts'
 import { installAionuiCompat } from './effects/aionui-compat.ts'
-import { installViewportBridge } from './effects/viewport.ts'
 import { installSidebarSwipe } from './effects/sidebar-swipe.ts'
 import { installOverlayMenuTapGuard } from './effects/overlay-menu-tap-guard.ts'
 import { installComposerKeyboardTouch } from './effects/composer-keyboard-touch.ts'
-import { installComposerClearance } from './effects/composer-clearance.ts'
 import { installComposerKeyboardLift } from './effects/composer-keyboard-lift.ts'
 import { installComposerPlusToggle } from './effects/composer-plus-toggle.ts'
 import { installComposerFocusRelease } from './effects/composer-focus-release.ts'
@@ -59,92 +56,6 @@ export function apply(ctx: ClientContext): void {
   // its document listeners observe each event ahead of any that might stop it.
   installDebugBadge(ctx)
 
-  // Hard-fix the installed-plugins list text layout: the host market UI
-  // injects its own CSS after this plugin's stylesheet, so CSS overrides can
-  // be beaten. Inline !important styles win over every external rule. Keep
-  // the selector on outer rows only; irowActions/irowTrailing are nested
-  // flex containers and must retain the market's own action geometry.
-  ctx.effect(() => {
-    const mq = window.matchMedia(MOBILE_QUERY)
-    const rowSelector = '[class*="irow"]:not([class*="irowActions"]):not([class*="irowTrailing"])'
-    const set = (el: HTMLElement, props: Record<string, string>): void => {
-      for (const [key, value] of Object.entries(props)) {
-        el.style.setProperty(key, value, 'important')
-      }
-    }
-    const unset = (el: HTMLElement, props: readonly string[]): void => {
-      for (const key of props) el.style.removeProperty(key)
-    }
-    const rowProps = ['flex-wrap', 'align-items', 'gap'] as const
-    const firstProps = ['flex', 'max-width', 'min-width'] as const
-    const textProps = ['white-space', 'overflow', 'text-overflow', 'max-width'] as const
-    const clear = (): void => {
-      document.querySelectorAll<HTMLElement>(rowSelector).forEach((row) => {
-        unset(row, rowProps)
-        const first = row.children[0] as HTMLElement | undefined
-        if (first) unset(first, firstProps)
-        row.querySelectorAll<HTMLElement>(':scope > button, :scope > [class*="owner"], :scope > [class*="grow"]').forEach((el) => {
-          unset(el, ['order'])
-        })
-        const spec = row.querySelector<HTMLElement>('[class*="spec"]')
-        const nm = row.querySelector<HTMLElement>('[class*="nm"]')
-        if (spec) unset(spec, textProps)
-        if (nm) unset(nm, textProps)
-      })
-    }
-    const apply = (): void => {
-      document.querySelectorAll<HTMLElement>(rowSelector).forEach((row) => {
-        set(row, {
-          'flex-wrap': 'wrap',
-          'align-items': 'center',
-          'gap': '4px 10px',
-        })
-        const first = row.children[0] as HTMLElement | undefined
-        if (first) {
-          set(first, {
-            'flex': '1 1 100%',
-            'max-width': '100%',
-            'min-width': '0',
-          })
-        }
-        const spec = row.querySelector<HTMLElement>('[class*="spec"]')
-        const nm = row.querySelector<HTMLElement>('[class*="nm"]')
-        if (spec) {
-          set(spec, {
-            'white-space': 'nowrap',
-            'overflow': 'hidden',
-            'text-overflow': 'ellipsis',
-            'max-width': '100%',
-          })
-        }
-        if (nm) {
-          set(nm, {
-            'white-space': 'nowrap',
-            'overflow': 'hidden',
-            'text-overflow': 'ellipsis',
-            'max-width': '100%',
-          })
-        }
-      })
-    }
-    const arm = (): void => {
-      clear()
-      if (mq.matches) apply()
-    }
-    arm()
-    const mo = new MutationObserver(() => {
-      if (mq.matches) apply()
-    })
-    mo.observe(document.documentElement, { childList: true, subtree: true })
-    mq.addEventListener('change', arm)
-    return () => {
-      mo.disconnect()
-      mq.removeEventListener('change', arm)
-      clear()
-    }
-  }, 'dsh-maestro-mobile: installed-list-inline-styles')
-
-
   // Shared mobile infrastructure: frame marker ownership and the single
   // full-tree reconciler. Installed inside one effect so a plugin reload in
   // the same JS environment tears the whole reconciler down and rebuilds it.
@@ -176,13 +87,9 @@ export function apply(ctx: ClientContext): void {
   installSidebarSwipe(ctx)
   installOverlayMenuTapGuard(ctx)
 
-  // DSH-native bridges (reuse AppFrame breakpoint + ThemePresenter)
-  installViewportBridge(ctx)
-
-  // Lineage-count chip: reliable open/close on touch pointers (upstream is
-  // hover-timer driven and has no onClick on the count variant).
-  installSubagentChipTouch(ctx)
-
+  // No status-bar or viewport bridge here beyond installPhoneChrome: the host's
+  // ThemePresenter owns the status-bar metadata and follows the computed body
+  // background itself. See tests/host-covered-features.test.ts.
   // Selection-handle drag scope: the session header exits hit-testing while
   // a conversation selection exists (complements the drag-yield mark, which
   // covers drawer-swipe versus widget drags on a different axis).
@@ -207,11 +114,6 @@ export function apply(ctx: ClientContext): void {
   // nonzero window scroll, dropping the composer seat behind the assistant
   // bar on every keystroke. Screen-space lift, fail-open, iOS only.
   installComposerKeyboardLift(ctx)
-
-  // Landscape keyboard band: the sticky seat keeps its height while the band
-  // drops to ~110-160px, so the editing row lands inside the opaque header.
-  // Marker + z-index mitigation, every pointer-gated phone.
-  installComposerClearance(ctx)
 
   // Composer "+" command menu: the host's second-tap close is unreachable
   // because focusing the editor re-tracks and clears the menu launcher. This
@@ -244,7 +146,6 @@ export function apply(ctx: ClientContext): void {
     id: 'mobile-shell-overlay',
     locale: NS,
     inject: () => ({
-      toggleSidebar: () => ctx.layout.toggleSidebar(),
       exitPanel: () => panelExit.exit(),
     }),
   }, ShellOverlay))

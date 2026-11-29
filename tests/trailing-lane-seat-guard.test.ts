@@ -97,18 +97,6 @@ test('the composer trailing lane carries no positioning to collapse under', () =
   assert.doesNotMatch(section, /position\s*:/)
 })
 
-test('the docked job popover stays in-viewport by fixed positioning', () => {
-  // Same bug class, already fixed differently: fixed positioning ignores the
-  // lost static root and the overflow:hidden ancestors, with viewport edges.
-  const phone = phoneBlock(MOBILE_CSS)
-  const at = phone.indexOf('[data-mobile-nav="jobs"]) > ul[class*="_menu"] {')
-  assert.ok(at !== -1, 'jobs dock rule present')
-  const block = phone.slice(at, phone.indexOf('}', at))
-  assert.match(block, /position:\s*fixed !important/)
-  assert.match(block, /left:\s*8px !important/)
-  assert.match(block, /right:\s*8px !important/)
-})
-
 test('generic header popovers are clamped to the viewport width', () => {
   const phone = phoneBlock(MOBILE_CSS)
   const at = phone.indexOf('[data-slot="conversation.session.header"] ul[class*="_menu"] {')

@@ -29,12 +29,10 @@ test('the header actions cluster spaces every resident with one gap', () => {
     css,
     /conversation\.session\.header"\] \[class\*="_root"\][^{]*\{\s*margin-left: 6px/,
   )
-  // The gutter survives where a lineage chip sits beside a crumb's own title:
-  // the crumbs lane has only its own 2px gap.
-  assert.match(
-    css,
-    /\[class\*="_crumbs"\] \[class\*="_root"\]:not\(\[class\*="_switcherRoot"\]\):has\(> button\[class\*="_trigger"\]\) \{\s*margin-left: 6px/,
-  )
+  // The 6px crumb gutter that used to sit here spaced the plugin's lineage
+  // badge against a crumb's own title. The badge is gone
+  // (tests/host-covered-features.test.ts), and with it the gutter.
+  assert.doesNotMatch(css, /margin-left: 6px/)
 })
 
 test('the header actions cluster never shrinks below its residents', () => {

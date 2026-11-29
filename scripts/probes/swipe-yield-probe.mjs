@@ -100,21 +100,23 @@ async function drawerOpen(client) {
 
 async function setDrawer(client, open) {
   if ((await drawerOpen(client)) === open) return true
-  // Close via the backdrop (the control the shell itself exposes while open);
-  // the FAB is only mounted in the closed state, so it cannot close.
+  // Close through the control the shell exposes while open: the host's dimming
+  // layer or its corner opener. The plugin ships no backdrop on 0.2.3
+  // (tests/host-covered-features.test.ts), and clicking its own hidden toggle
+  // leaves the next stroke's follow without a pin, so it is not a stand-in.
   await client.evaluate(`(() => {
-    const backdrop = document.querySelector('[data-mobile-nav="backdrop"]');
-    if (backdrop !== null) { backdrop.click(); return 'backdrop'; }
-    const control = document.querySelector('[data-mobile-nav="fab"], [data-mobile-nav="toggle"]');
-    if (control !== null) { control.click(); return 'control'; }
+    const mask = document.querySelector('[data-sidebar-mask]');
+    if (mask !== null && getComputedStyle(mask).pointerEvents !== 'none') { mask.click(); return 'mask'; }
+    const opener = document.querySelector('[data-sidebar-opener]');
+    if (opener !== null) { opener.click(); return 'opener'; }
     return 'none';
   })()`)
   const deadline = Date.now() + 4_000
   while (Date.now() < deadline) {
     if ((await drawerOpen(client)) === open) {
-      // Let the swipe layer's commit cooldown lapse so the next stroke is not
-      // swallowed by onCooldown().
-      await sleep(500)
+      // Let the drawer transition finish and the swipe layer's commit cooldown
+      // lapse, so the next stroke is not swallowed by onCooldown().
+      await sleep(900)
       return true
     }
     await sleep(100)
@@ -314,12 +316,21 @@ async function main() {
     await resetScenario(client)
     await syntheticStroke(client, { x: 12, y: 420, moves: [72], end: 'pointerup', endX: 72 })
     // (the stroke above already ended; the geometry read below repeats it)
+    // The follow renders on the next frame after the move lands, so read it once
+    // the gesture has been given that frame, and report the browser's own
+    // pointercancel count with a failure: a cancelled stroke releases the pin on
+    // purpose and says nothing about the follow.
+    await client.evaluate(`(() => {
+      window.__probeSwipeCancels = 0;
+      document.addEventListener('pointercancel', () => { window.__probeSwipeCancels += 1; }, true);
+      return true;
+    })()`)
     await setDrawer(client, false)
     await sleep(600)
     await syntheticStrokePart(client, 'pointerdown', 12)
     await sleep(16)
     await syntheticStrokePart(client, 'pointermove', 72)
-    const followGeom = await client.evaluate(`(() => {
+    const readFollowGeom = () => client.evaluate(`(() => {
       const frame = document.querySelector(${JSON.stringify(FRAME_SELECTOR)});
       const drawer = frame === null ? null : frame.querySelector(':scope > [class*="_sidebarCol"]');
       const mask = frame === null ? null : frame.querySelector(':scope > [data-sidebar-mask]');
@@ -330,13 +341,18 @@ async function main() {
         const parts = matrix.match(/matrix\(([^)]+)\)/);
         return parts === null ? null : Math.round(Number(parts[1].split(',')[4]));
       };
-      return { drawer: read(drawer), mask: read(mask), collapsed: frame.hasAttribute('data-sidebar-collapsed') };
+      return { drawer: read(drawer), mask: read(mask), collapsed: frame.hasAttribute('data-sidebar-collapsed'), cancels: window.__probeSwipeCancels };
     })()`)
+    let followGeom = await readFollowGeom()
+    for (let attempt = 0; attempt < 20 && followGeom.drawer !== null && !(followGeom.drawer < -20) && followGeom.cancels === 0; attempt += 1) {
+      await sleep(25)
+      followGeom = await readFollowGeom()
+    }
     await syntheticStrokePart(client, 'pointerup', 72)
     await sleep(400)
     if (followGeom.drawer === null) fail('swipe.open-follow-targets-drawer', 'the drawer was not found')
     else if (!(followGeom.drawer < -20)) {
-      fail('swipe.open-follow-targets-drawer', `the drawer did not follow the finger (tx=${followGeom.drawer}, mask tx=${followGeom.mask})`)
+      fail('swipe.open-follow-targets-drawer', `the drawer did not follow the finger (tx=${followGeom.drawer}, mask tx=${followGeom.mask}, collapsed=${followGeom.collapsed}, pointercancels=${followGeom.cancels})`)
     } else pass('swipe.open-follow-targets-drawer', `drawer followed at tx=${followGeom.drawer}`)
 
     // A stroke the browser takes away: pointercancel carries no coordinates,

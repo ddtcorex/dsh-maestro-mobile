@@ -1,10 +1,10 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import { fadeDrawerBackdrop } from './backdrop-fade.ts'
 import { installMobileEffect, getFrame } from './phone-chrome.ts'
 import { markGestureConsumed, consumeIfGestured, markStrokeLocked, clearStrokeLocked } from './gesture-guard.ts'
 import { dragMarkYields, floatingWidgetYields, isClosestLike } from './drag-yield.ts'
 import { findBlockingModal } from './modal-scope.ts'
 import { pickDrawerColumn } from './drawer-dom.ts'
+import { followTarget } from '../core/follow-target.ts'
 
 /**
  * Sidebar drawer swipe gestures (B 档 hybrid follow, per the 2026-08-29
@@ -792,14 +792,10 @@ function applyFollow(ctx: ClientContext, dx: number, dy: number): void {
       // Pulled back past the origin: hold the drawer parked in its slot
       // rather than releasing (releasing would let the host animate it open
       // behind the finger). The release still classifies and may revert.
-      followDrawer?.style.setProperty(
-        'transform',
-        `translateX(-${CLOSED_SLOT_PCT}%)`,
-        'important',
-      )
+      paintFollow(`translateX(-${CLOSED_SLOT_PCT}%)`)
       return
     }
-    followDrawer?.style.setProperty('transform', value, 'important')
+    paintFollow(value)
     return
   }
   if (followDrawer === null) return
@@ -811,13 +807,33 @@ function applyFollow(ctx: ClientContext, dx: number, dy: number): void {
     // and then jump when the finger crosses back — the same reason the open
     // branch pins instead of releasing.
     followEngaged = true
-    followDrawer.style.setProperty('transition', 'none', 'important')
-    followDrawer.style.setProperty('transform', 'translateX(0px)', 'important')
+    paintFollow('translateX(0px)')
     return
   }
   followEngaged = true
-  followDrawer.style.setProperty('transition', 'none', 'important')
-  followDrawer.style.setProperty('transform', `translateX(${tx}px)`, 'important')
+  paintFollow(`translateX(${tx}px)`)
+}
+
+/**
+ * Paint one follow sample, rebinding when the host replaced the column.
+ *
+ * The arm captures the column once; the host swaps its subtree (280px drawer
+ * against the 206px rail) and a re-render can replace the node itself, after
+ * which the captured element is detached and its inline styles stop painting.
+ * `followTarget` keeps the captured node while it is connected and resolves the
+ * live one only when it is not, so a per-sample `querySelector` never runs.
+ * @param value - the transform to write, already resolved for this sample.
+ */
+function paintFollow(value: string): void {
+  const { node, rebound } = followTarget(followDrawer, findDrawer)
+  if (node === null) return
+  if (rebound) {
+    followDrawer = node
+    // A node the host just mounted carries no inline pair: pin the transition
+    // again, or the follow animates to each sample instead of tracking the finger.
+    node.style.setProperty('transition', 'none', 'important')
+  }
+  node.style.setProperty('transform', value, 'important')
 }
 
 /**
@@ -875,11 +891,8 @@ function commitWithAnimation(ctx: ClientContext, el: HTMLElement, targetTx: stri
   // would jump straight to the target.
   void el.getBoundingClientRect()
   el.style.setProperty('transform', targetTx, 'important')
-  // Fade the dimming in step with the slide-out: the collapsed marker flips only
-  // when the drawer lands, so the backdrop would otherwise snap away ~280ms after
-  // the drawer already left (the screen reads drawer-then-dark). The duration is
-  // this commit's own, because that is the window the backdrop stays mounted in.
-  fadeDrawerBackdrop(COMMIT_ANIM_MS)
+  // No backdrop fade here: the host mask owns its own opacity transition and
+  // unmounts on its own schedule, so there is nothing of ours to keep in step.
   cooldownUntil = performance.now() + COOLDOWN_MS
   pendingCommit = {
     el,
@@ -1217,14 +1230,14 @@ function endStroke(
  * or activate a row.
  *
  * The mark walks the ancestor chain up to the DRAWER when the stroke started
- * inside it: the backdrop is a frame child, so stopping at the frame would
- * make the host treat a genuine backdrop tap within the window as consumed
+ * inside it: the host's dimming layer is a frame child, so stopping at the frame
+ * would make the host treat a genuine mask tap within the window as consumed
  * and swallow the close (the "tap twice to close" bug). A stroke that started
  * OUTSIDE the drawer (the left-edge start zone, or — since closing accepts
- * the whole frame — the backdrop itself) has no drawer in its chain, so the
+ * the whole frame — the mask itself) has no drawer in its chain, so the
  * walk would otherwise run all the way to the document root and briefly
  * shadow every tap on the page; the frame is the tightest correct stop for
- * those, and it is what must be marked anyway, because a backdrop-started
+ * those, and it is what must be marked anyway, because a mask-started
  * close stroke needs its own overlay click consumed.
  */
 function markStrokeConsumed(target: Element): void {
@@ -1343,16 +1356,18 @@ export function installSidebarSwipe(ctx: ClientContext): void {
     const onClick = (event: MouseEvent): void => {
       if (consumedEl === null) return
       if (!(event.target instanceof Element)) return
-      // A genuine backdrop / FAB tap is always let through: their own click
+      // A genuine dimming-layer / FAB tap is always let through: their own click
       // listeners toggle the drawer, and a consume mark that walked to the
       // document root would otherwise swallow it ("tap twice to close").
+      // The dimming layer is the host's `div[data-sidebar-mask]`; this plugin
+      // ships no backdrop of its own.
       // The one exception is a click on the overlay element that STARTED the
       // just-committed stroke — since close strokes may begin anywhere over
-      // the frame, the backdrop can now be the stroke's own start target,
+      // the frame, the mask can now be the stroke's own start target,
       // and letting its synthetic click through would re-toggle the drawer
       // straight back open.
       const overlay = event.target.closest(
-        '[data-mobile-nav="backdrop"], [data-mobile-nav="fab"]',
+        '[data-sidebar-mask], [data-mobile-nav="fab"]',
       )
       if (overlay !== null && !overlay.contains(consumedEl)) return
       if (!consumeIfGestured(event)) return
