@@ -6,6 +6,25 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+## [1.13.3] - 2026-11-29
+
+### Changed
+
+- The drawer's dimming layer, its dismiss tap, Escape while the drawer is open, and the status-bar metadata are the host's now. Nine compensations that stopped doing anything on 0.2.3-alpha.3 are gone: the jobs chip compaction (the host moved that control into the session panel), the lineage badge and its 216-line touch shim (the host renamed the trigger and fixed the hover and click behaviour at the source), the composer clearance marker (its header selector was inverted, so the marker never landed), the plugin's own backdrop and its fade (the host mask at z 70 already dimmed and took the tap), the drawer tap-close paths (they resolved the drawer as the frame's first child, which is the host mask), the duplicate theme-color and viewport writers (three conflicting tags were in the head), the installed-plugins `irow` inline styles (no such class exists any more), `viewport.ts` and `drawer-navigation.ts`. Each reason is recorded in `tests/host-covered-features.test.ts`; a feature comes back with a host reading, not a selector.
+- `settings-toolbar-reparent` moves the Settings header into the `<nav>` instead of into the nav's title row, which is what a `[class*="_nav"]` fragment matched first.
+- `zh` is an alias of the `en` dictionary instead of a second copy of the same strings.
+- The manifest no longer declares `@deepseek-ai/dsh-session-log-export`, whose last consumer was removed earlier.
+
+### Fixed
+
+- The drawer follow rebinds to the live column when the host swaps the sidebar subtree, instead of painting a detached node and leaving the drawer at rest mid-stroke.
+- `pnpm probe:swipe` asserts that the drawer moves past its resting position instead of testing a sign, which the closed drawer also satisfies, and retries a stroke that never armed. It reported a failing follow on a healthy build and passed on a frozen one.
+- The swipe stroke publishes per-stroke counters (`globalThis.__dshMaestroSwipe`: armed, applied, released) so a probe can tell a stroke that never engaged from a follow that painted nothing.
+
+### Removed
+
+- `pnpm probe:jobs-chip`, `pnpm probe:lineage-chip` and `pnpm probe:backdrop-fade`, with the features they gated.
+
 ## [1.13.2] - 2026-11-29
 
 ### Changed
