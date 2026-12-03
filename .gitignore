@@ -4,7 +4,8 @@ node_modules/
 
 .learnings/
 .codegraph/
-docs/superpowers/
+docs/specs/
+docs/plans/
 
 # Playwright local test tools (do not commit)
 .local-tests/
