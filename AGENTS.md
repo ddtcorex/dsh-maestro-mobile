@@ -82,3 +82,5 @@ The plugin carries no secrets, but it is no longer browser-only: the host half r
 - Never widen the flow past confirmation-first: the mutation exists only behind the dialog's confirm button, and the client refuses to guess a row it cannot resolve with certainty.
 - Never print, commit, or add fixture values for real tokens or PINs in tests or docs; tests use placeholder paths and derive live paths from `homedir()` / `import.meta.url`.
 - Keep the host/client split intact; never modify third-party source packages to add behavior — use scoped DOM markers and CSS overrides.
+
+- **Auto merge exception:** a merge may proceed without a per merge approval only when the verification loop CLI's `decide` returned `merge` for the current HEAD, with effective mode full, an owner grant for the diff's change class in this repo, every floor passed and CI green. Tags, publishes, releases and merges that deploy to production stay human approved. Every auto merge is recorded in the loop's review queue.
