@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The session header no longer shows the agent-preset label on phones. Its mobile rules compressed the read-only name to an 18px icon, where it read as a stray subagent glyph beside the title. The label stays visible on desktop, where its text is legible, and preset selection is unchanged (the host picks a preset on the new-session screen).
+
 ## [1.13.3] - 2026-11-29
 
 ### Changed
