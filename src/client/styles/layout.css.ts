@@ -953,6 +953,17 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
       display: none !important;
     }
   }
+  /* The header's agent-preset label is read-only: the host picks a preset on
+     the new-session screen, so this name has no action on a phone. The rules
+     above compress it to an icon-only 18px glyph once the text no longer
+     fits, and at that size its agent silhouette reads as a stray subagent
+     icon next to the session title (mobile report 2026-12-09). Hide it at
+     every mobile width instead, anchored on the actions slot and the host's
+     own data-icon marker so it works across both header generations and
+     never takes a control with it. Desktop keeps the named label. */
+  [data-mobile-nav="frame"] [data-phase] [data-slot="conversation.session.header"] [data-slot="conversation.session.header.actions"] [class*="_label"]:has(> svg[data-icon="dsw-icon-agent-preset-outline-regular"]) {
+    display: none !important;
+  }
   /* Unmarked lineage trigger fallback: one 28px line, never a tall stack.
      The reconciler marks the trigger within a tick ([data-mobile-nav=
      "lineage"] collapses it to the 28px badge circle), so this only covers

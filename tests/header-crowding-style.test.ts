@@ -226,6 +226,23 @@ test('0.1.7 Files group hides on mobile, tabs scroll one line', () => {
   assert.match(tabs, /white-space: nowrap !important;/)
 })
 
+test('the agent-preset label stays off the mobile session header', () => {
+  // The header label is read-only (the host chooses a preset on the new-session
+  // screen), but the mobile rules compressed it to an 18px icon-only glyph.
+  // At that size its "Sutunam Creator" name is gone and the agent silhouette
+  // reads as a stray subagent icon beside the session title (mobile report
+  // 2026-12-09). Hide it at every mobile width, on both header generations,
+  // keyed on the host's own data-icon marker rather than a build hash.
+  const hide = /\[data-slot="conversation\.session\.header"\] \[data-slot="conversation\.session\.header\.actions"\][^{]*\[class\*="_label"\]:has\(> svg\[data-icon="dsw-icon-agent-preset-outline-regular"\]\)\s*\{([^}]*)\}/.exec(css)
+  assert.ok(hide, 'the agent-preset header label hide rule is missing')
+  assert.match(hide[1], /display:\s*none\s*!important;/)
+  // The hide must stay inside the mobile media query: desktop keeps the named
+  // preset label, since there the text is legible and the icon has a meaning.
+  const mediaOpen = css.indexOf('@media (max-width: 1023px) and (pointer: coarse)')
+  const ruleAt = css.indexOf('[data-slot="conversation.session.header"] [data-slot="conversation.session.header.actions"]')
+  assert.ok(mediaOpen >= 0 && ruleAt > mediaOpen, 'the hide rule must be mobile-only')
+})
+
 test('0.1.7 header controls share one vertical center line', () => {
   // Measured live at 390px: in-flow 28px controls sit at y=11 while the
   // absolutely-positioned toggle/corner used a fixed top:12px (1px low),
