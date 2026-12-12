@@ -246,7 +246,7 @@ export function createPanelExit(layout: unknown): PanelExit {
   }
 
   // Only the members the shell wires are exposed: the host-capability flag
-  // stays inside `ensure()` (nothing outside read it, so it was dead API).
+  // stays inside `ensure()` (nothing outside reads it).
   return { exit, panelOpen, task }
 }
 

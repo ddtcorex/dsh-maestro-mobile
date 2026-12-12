@@ -5,9 +5,9 @@
  * This exists because "no active conversation phase" is NOT the same question
  * as "on the hero screen". A panel page replaces the conversation, so it also
  * carries no `[data-phase]` element — and the shell's FAB, which was mounted on
- * `heroPhase`, therefore floated over the panel's own content (38x38 at 10,72,
- * z-index 21, pointer-events auto): it covered the panel subtitle and swallowed
- * taps aimed at the panel.
+ * the absence of a conversation, therefore floated over the panel's own content
+ * (38x38 at 10,72, z-index 21, pointer-events auto): it covered the panel
+ * subtitle and swallowed taps aimed at the panel.
  *
  * So the shell asks a POSITIVE question here rather than inferring a panel from
  * the absence of a conversation. Two independent host signals are accepted,
@@ -38,25 +38,22 @@ const ACTIVE_PANEL_ROW_SELECTOR = 'nav[aria-label] button[aria-current="page"]'
 /**
  * What the shell FAB means right now.
  *
- * The button has two faces. While a sidebar panel owns the main column it reads
- * as "back to conversation" and leaves the panel; on the hero screen it opens
- * the drawer. It is the only control on screen in the panel case — the panel
- * replaces the conversation, so the session header (and with it the drawer
- * toggle) does not render, and the panel's own page head carries no way back
- * either. Hidden while the drawer is open, because the backdrop owns that state.
+ * While a sidebar panel owns the main column the button reads as "back to
+ * conversation" and leaves the panel. It is the only control on screen in the
+ * panel case: the panel replaces the conversation, so the session header (and
+ * with it the drawer toggle) does not render, and the panel's own page head
+ * carries no way back either. Hidden while the drawer is open, because the host
+ * mask owns that state, and hidden everywhere else because the host's own
+ * opener owns every drawer entry.
  *
- * `panelOpen` deliberately wins over `heroPhase`: a panel page carries no
- * `[data-phase="active"]`, so "no active phase" is ALSO true there (that
- * absence-based inference is what once put the FAB over the panel's subtitle
- * with no meaning at all). Now the same geometry carries a real action, and the
- * exit-panel face is anchored to the top-left corner in base.css.ts instead of
- * the hero seat.
+ * The panel face is decided from a positive panel signal, never from the
+ * absence of `[data-phase="active"]`: a panel page carries no such element, but
+ * neither does any other screen without a conversation.
  */
 export type FabMode = 'hidden' | 'exit-panel'
 
-/** The shell's two live inputs for the FAB decision. With the hero face gone
- *  the host's own opener owns every drawer entry, so only the open drawer
- *  (hide the button) and the panel page (show the way back) matter. */
+/** The shell's two live inputs for the FAB decision: the open drawer (hide the
+ *  button) and the panel page (show the way back). */
 export interface ShellFabState {
   drawerOpen: boolean
   panelOpen: boolean
@@ -65,7 +62,7 @@ export interface ShellFabState {
 /**
  * Pure display decision for the shell FAB, kept separate from the DOM probes so
  * the table is testable without a browser.
- * @param state - the shell's three live inputs.
+ * @param state - the shell's two live inputs.
  * @returns which face to render (`hidden` renders nothing).
  */
 export function fabMode(state: ShellFabState): FabMode {

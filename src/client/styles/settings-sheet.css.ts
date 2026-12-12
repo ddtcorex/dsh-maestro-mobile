@@ -5,11 +5,9 @@
 // Scope is SettingsRoot only: overlay:has(navList) isolates Settings from other dialogs.
 // The overlay guard is deliberately SINGLE-LEVEL: an `:has()` whose argument list
 // contains another `:has()` is an invalid selector, and Chrome drops the whole rule
-// when it is (no error, no warning — the declarations simply never apply). This file
-// carried that nested shape from 2026-08-30, so the overlay rules below were dead and
-// the Settings sheet rendered as a floating centred card instead of a bottom sheet
-// until 2026-09-25. tests/css-selector-validity.test.ts now fails the build on the
-// nested shape; scripts/probes/settings-sheet-probe.mjs asserts the CSSOM and the
+// when it is (no error, no warning: the declarations simply never apply), which
+// would leave the Settings sheet a floating centred card instead of a bottom sheet.
+// tests/css-selector-validity.test.ts fails the build on the nested shape; scripts/probes/settings-sheet-probe.mjs asserts the CSSOM and the
 // bottom-anchored geometry in a real browser.
 // Guard: [class*="_nav"] is prefix of _navTitle/_navList/_navCell/... — outer nav uses :not guards.
 

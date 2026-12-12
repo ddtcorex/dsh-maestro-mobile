@@ -12,7 +12,7 @@ export interface MobileNavToggleProps extends PropsRuntime<'conversation.session
  * Mobile-only icon button next to the session title:
  * - toggle: opens the directory drawer on narrow screens.
  * (The explorer / Files sheet is intentionally not reachable from this
- *  header on mobile — the redundant two-tap Files entries were removed.)
+ *  header on mobile.)
  * Hidden entirely on wide screens (CSS media query).
  */
 export function MobileNavToggle({ toggleSidebar, t }: MobileNavToggleProps) {
