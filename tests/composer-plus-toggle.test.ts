@@ -176,7 +176,7 @@ test('the keyboard signal reads the visual viewport, not the layout viewport', (
   assert.equal(keyboardIsVisible({ height: 400, scale: 2.5 }, 844), false)
 })
 
-test('the keyboard signal survives a resizes-content layout shrink (dsh-web-mobile v3.2.0 #226)', () => {
+test('the keyboard signal survives a resizes-content layout shrink', () => {
   // `interactive-widget=resizes-content` shrinks the LAYOUT viewport with the
   // keyboard, so window.innerHeight drops with the visual viewport and the
   // classic inset collapses to ~0 while a keyboard is up. The tallest height

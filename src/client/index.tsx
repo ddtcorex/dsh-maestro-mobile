@@ -139,8 +139,7 @@ export function apply(ctx: ClientContext): void {
   installSessionMenuDelete(ctx)
 
   // DSH-native overlay: backdrop + FAB via AppFrame's overlayLayer (z20).
-  // The slot is the only writer: the legacy manual frame.appendChild task
-  // (overlay-backdrop-fab.ts) was deleted 2026-09-24 — nothing installed it.
+  // The slot is the only writer of the overlay layer.
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay',
     id: 'mobile-shell-overlay',

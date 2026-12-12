@@ -225,7 +225,7 @@ export const COMPOSER_CSS = `
       padding-bottom: 12px !important;
       margin-top: 4px !important;
     }
-    /* Footer wrap (the original Submit-cutoff fix): pager, actions and the
+    /* Footer wrap: pager, actions and the
        one-line feedback make three lanes that overflow the card on a phone;
        the wrap keeps them stacked and reachable and the sticky above keeps
        the whole group on screen. */

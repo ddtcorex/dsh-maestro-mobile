@@ -10,7 +10,7 @@
  * whenever React recreates the menu. The host menu is identified by its own
  * contents — an INCLUSIVE label signature (rename + fork + archive, no
  * unarchive twin) — so no other menu is touched and a host release that adds
- * another row action (0.1.7 added "Pin session") cannot silently stop the
+ * another row action (e.g. "Pin session") cannot silently stop the
  * match. Never identify it by item COUNT: an exact count is a host-release
  * tripwire that fails closed and invisibly.
  *

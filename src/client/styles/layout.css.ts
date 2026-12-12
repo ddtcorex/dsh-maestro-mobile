@@ -82,7 +82,7 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
     inset: 0 auto 0 0 !important;
     width: max-content;
     max-width: 92vw;
-    z-index: 150 !important; /* above shell.overlay (z100) so backdrop (z30 inside) stays below drawer and session rows remain tappable */
+    z-index: 150 !important; /* above the shell overlay layer (z20) so session rows remain tappable */
     transform: translateX(-110%);
     transition: transform .28s var(--ds-ease-in-out, ease-in-out);
     background: var(--dsw-alias-bg-base, #ffffff);
@@ -601,16 +601,11 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
     width: auto !important;
     z-index: 2 !important;
   }
-  /* The ⋯ menu stays visible on purpose. It was hidden while it carried a
-     single entry ("Download session log") that the drawer footer already
-     offers; 0.2.2 grew it to four entries and three of them have no other
-     mobile path: Copy Session as Markdown, Open in, Feedback (measured live on
-     0.2.2-rc.5 at 390px, 2026-11-21). The old selector also died on its own
-     when upstream renamed the trigger class from the "moreButton" fragment to
-     "headerMenuButton", so the menu had quietly come back anyway. Do not
-     re-hide it: tests/header-crowding-style.test.ts fails on any hide rule for
-     this control, and probe:header-menu proves it is reachable with its
-     entries intact. */
+  /* The ⋯ menu stays visible on purpose: three of its four entries (Copy
+     Session as Markdown, Open in, Feedback) have no other mobile path.
+     Do not hide it: tests/header-crowding-style.test.ts fails on any hide
+     rule for this control, and probe:header-menu proves it is reachable with
+     its entries intact. */
   /* Reserve the corner toggle's 28px plus its 8px gutter, or the
      absolutely-positioned button lands on the workspace/chevron cluster. */
   [data-mobile-nav="frame"] [data-phase] [data-slot="conversation.session.header"] > header [class*="_titleRow"] {
@@ -687,14 +682,10 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
   [data-mobile-nav="frame"] [data-phase] [data-slot="conversation.session.header"] > header [class*="_crumbs"] [class*="_separator"] {
     display: none !important;
   }
-  /* The header's trailing corner used to be hidden here ("session log download
-     is gone from the header row on mobile" — the utilities seat held only the
-     session-log-export capsule). DSH now puts the right-sidebar toggle in that
-     corner slot, so it is no longer hidden: the rule further up un-hides it
-     into the slot the redundant ⋯ menu vacated. 0.1.6 adds two more corner
+  /* The header's trailing corner holds the right-sidebar toggle, plus two more
      residents (Open workspace in Files, open-in-app "Choose an app to open
      in"): two visible icon buttons (x 287–337 at 390px, measured live) plus
-     the ⋯ still hidden above — re-measure if upstream adds a fourth. */
+     the ⋯ menu. Re-measure if upstream adds a fourth. */
   /* Empty upstream leading box: 0.1.6 titleRow splits free space between
      headerLeading (an unfilled leading slot in this deployment:
      display:contents, zero occupants) and titleCluster, wasting ~113px at
@@ -1039,12 +1030,9 @@ export const LAYOUT_CSS = `/* ---------- mobile-only layout ---------- */
     width: 16px !important;
     height: 16px !important;
   }
-  /* Utilities buttons match the 28px control rhythm. The Files action this was
-     first written for shipped 22px tall and left the band in 0.2.3; the
-     session-panel toggle carries the rhythm today. The :not() guards keep the
+  /* Utilities buttons match the 28px control rhythm. The :not() guards keep the
      menu trigger and the open-in-app chevron out of it, anchored on the marker
-     upstream sets on the trigger rather than on a class fragment: "moreButton"
-     stopped naming it in 0.2.2. */
+     upstream sets on the trigger rather than on a class fragment. */
   [data-mobile-nav="frame"] [data-phase] [data-slot="conversation.session.header"] [class*="headerUtilities"] button:not([data-context-menu-trigger]):not([class*="chevron"]) {
     height: 28px !important;
     display: inline-flex !important;

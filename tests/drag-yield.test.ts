@@ -44,7 +44,6 @@ const scopeWith = (marks: string[]) => ({
 test('the cooperation mark yields the stroke from the held node or any ancestor', () => {
   const ancestor = { closest: (selector: string) => (selector === `[${DRAG_MARK}]` ? {} : null) }
   assert.equal(dragMarkYields({ closest: () => null }, scopeWith([])), false)
-  assert.equal(dragMarkYields({ closest: (selector: string) => (selector === `[${DRAG_MARK}]` ? {} : null) }, scopeWith([])), true)
   assert.equal(dragMarkYields(ancestor, scopeWith([])), true)
 })
 

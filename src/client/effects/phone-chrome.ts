@@ -299,9 +299,7 @@ export const VIEWPORT_CONTENT =
 /**
  * The viewport content the plugin writes, for any host value observed at arm
  * time. Pure so the "no zoom tokens" rule is testable without a DOM.
- * @param existing - the host's own viewport content (unused today; kept in the
- * signature so a future host token that must be carried forward has one place
- * to live).
+ * @param existing - the host's own viewport content (ignored).
  * @returns the plugin-owned content.
  */
 export function viewportContentFor(existing: string): string {
@@ -436,7 +434,6 @@ export function registerReconcileTasks(ctx: ClientContext): () => void {
     addReconcilerTask(createPreviewCloseTask()),
     addReconcilerTask(createSheetRiseTask()),
     addReconcilerTask(createStatsLineTask()),
-    // Legacy overlay task migrated to shell.overlay slot (ShellOverlay.tsx) — DSH-native
   ]
   return () => {
     for (const remove of removeTasks) remove()

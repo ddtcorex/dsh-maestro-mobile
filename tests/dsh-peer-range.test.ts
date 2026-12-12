@@ -130,7 +130,7 @@ test('react is an optional peer so a peer-validating host cannot disable the plu
   // React reaches the browser as a module the host serves; it is NOT a
   // node_modules entity inside this package. A host that resolves peers from
   // disk therefore reports the plugin as missing a dependency and disables it
-  // before it ever mounts (mexiaosqwq/dsh-web-mobile v3.3.1 #271, ported here).
+  // before it ever mounts.
   // Keeping react in peerDependencies documents the runtime contract; the meta
   // flag is what stops the false negative.
   // DSH 0.2.3-alpha.3 ships React 19.3 and no longer supports React 18, so the

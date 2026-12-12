@@ -1,7 +1,6 @@
 // explorer-sheet — DSH-native bottom sheets for aionui explorer/preview
 // Reuses the sheet tokens: --dsw-alias-bg-layer-2, --dsw-shadow-lv3, --ds-ease-out
 // See design-system/pages/sheet.md
-// Consolidated from legacy compat.css.ts — core visibility + geometry retained, polish migrated to DSH tokens
 
 export const EXPLORER_SHEET_CSS = `
 @media (max-width: 1023px) and (pointer: coarse) {

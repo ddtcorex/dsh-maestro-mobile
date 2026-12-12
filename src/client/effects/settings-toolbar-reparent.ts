@@ -5,7 +5,7 @@ import type { ReconcilerTask } from '../core/reconciler-core.ts'
  *
  * The nav is the `<nav>` ELEMENT, not a class fragment: the panel's first
  * `[class*="_nav"]` match is its title row (`_navTitle`), which comes first in
- * the DOM and satisfies the substring, so the header was being appended to the
+ * the DOM and satisfies the substring, so the header would be appended to the
  * title instead of the navigation. The selector for the header still has to
  * exclude the actions row, which carries the same fragment.
  */

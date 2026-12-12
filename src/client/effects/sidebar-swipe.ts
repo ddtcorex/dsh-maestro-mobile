@@ -7,8 +7,7 @@ import { pickDrawerColumn } from './drawer-dom.ts'
 import { followTarget } from '../core/follow-target.ts'
 
 /**
- * Sidebar drawer swipe gestures (B 档 hybrid follow, per the 2026-08-29
- * controlled upgrade of docs/specs/2026-08-27-sidebar-swipe-gestures.md).
+ * Sidebar drawer swipe gestures (hybrid follow).
  *
  * Three gestures:
  * - edge swipe-in: the pointer goes down within the start zone (45% of the
@@ -19,10 +18,10 @@ import { followTarget } from '../core/follow-target.ts'
  * - content swipe-toward-slot: the pointer goes down inside the open drawer
  *   and drags LEFT (LTR) → the drawer FOLLOWS the finger (inline translateX,
  *   transition:none) and releases into the host's transition;
- * - content swipe-out (legacy): drag RIGHT inside the open drawer → no
- *   follow (A 档 semantics preserved verbatim), release classifies.
+ * - content swipe-out: drag RIGHT inside the open drawer → no follow,
+ *   release classifies.
  *
- * The release decision is UNCHANGED from A 档: classifySwipe (distance ratio
+ * The release decision is classifySwipe (distance ratio
  * OR recent-window velocity) — after a follow stroke, dx IS the followed
  * position, so the same function decides complete vs spring-back. The commit
  * is still just `ctx.layout.toggleSidebar()`. The follow mechanics ride the
@@ -32,10 +31,9 @@ import { followTarget } from '../core/follow-target.ts'
  * paint in between), so the drawer animates from the finger position to the
  * final state with zero custom animation code.
  *
- * Review constraints honored (spec 2026-08-27 second review): the backdrop
- * stays binary (appears at commit — never opacity-followed, 缺陷 2); a modal
- * rising mid-stroke reverts the drawer every move event (缺陷 1's per-frame
- * guard); the OPEN final state must end with transform:none (the containing
+ * Constraints: the backdrop stays binary (appears at commit, never
+ * opacity-followed); a modal rising mid-stroke reverts the drawer every move
+ * event (a per-frame guard); the OPEN final state must end with transform:none (the containing
  * block invariant for fixed descendants) — a transitionend-free cleanup pair
  * (inline clear + host value) guarantees it because the host open rule is
  * transform:none. No gesture-layer DOM, no setPointerCapture. Zero transform
@@ -56,15 +54,11 @@ import { followTarget } from '../core/follow-target.ts'
 /**
  * Start-zone width as a FRACTION of the viewport width: the pointer counts
  * as "from the left edge" anywhere inside the left (RTL: right) strip this
- * wide. Fifth tuning pass (2026-08-29, user preference "识别区再扩宽到约占
- * 总宽的 45%"): the fixed 96px strip still missed landings beyond it, and
- * the user wants the sloppy, anywhere-in-the-left-half feel of native apps.
- * History of the constant: 24px (hotspot era) → 48px (third pass, fixed
- * "识别成对话内容滚动") → 96px (fourth pass — at that point the zone also
- * finally cleared Chrome Android's EDGE_WIDTH_DP=48dp history-navigation
- * trigger strip, whose strokes the browser claims and pointercancels; the
- * browser gesture itself is suppressed by the root overscroll-behavior-x:
- * none rule in layout.css.ts) → 0.45×viewport (fifth pass, this value).
+ * wide. The zone is wide on purpose: it gives the sloppy,
+ * anywhere-in-the-left-half feel of native apps, and it clears Chrome
+ * Android's EDGE_WIDTH_DP=48dp history-navigation trigger strip, whose strokes
+ * the browser claims and pointercancels (the browser gesture itself is
+ * suppressed by the root overscroll-behavior-x: none rule in layout.css.ts).
  * Safety at this width: the release classification (0.16×w travel OR
  * 0.45px/ms velocity) still gates the commit, so widening cannot open on a
  * tap; vertical strokes reset at axis lock (≤8px of prevented movement) and
@@ -87,16 +81,14 @@ function startZonePxFor(viewportWidthPx: number, ratio: number = START_ZONE_RATI
  * Axis-lock threshold: once the stroke's dominant axis has moved this far,
  * the axis is decided. Horizontal-dominant (|dx| > |dy|) locks the stroke
  * to X (a swipe); vertical-dominant abandons it to native scrolling.
- * Replaces the old 4px slop + 1.5× direction-bias pair — a 1.5× bias
- * rejected natural ~45° diagonal swipes (the other half of the
- * "识别成滚动" report). MUI uses a 3px uncertainty threshold; 8px is a
+ * A 1.5× direction bias would reject natural ~45° diagonal swipes,
+ * so none is applied. MUI uses a 3px uncertainty threshold; 8px is a
  * comfortable margin against tap jitter while still deciding in the first
  * ~16ms of movement.
  */
 const LOCK_PX = 8
 /** Distance thresholds as a fraction of the viewport width.
- *  Second tuning pass (2026-08-27, "识别成滚动" feedback): 0.16 open = ~62px
- *  on a 390px phone, 0.13 close = ~51px. Keep the open threshold above the
+ *  0.16 open = ~62px on a 390px phone, 0.13 close = ~51px. Keep the open threshold above the
  *  close threshold so an accidental reverse swipe cannot re-open. */
 const OPEN_DISTANCE_RATIO = 0.16
 const CLOSE_DISTANCE_RATIO = 0.13
@@ -119,8 +111,7 @@ const CONSUME_WINDOW_MS = 300
  * Rightward travel (from the stroke start) that arms the OPEN follow, i.e.
  * flips the host state early so the real drawer subtree mounts. The arm sits at
  * the AXIS LOCK itself: tryLock already demanded horizontal dominance, and
- * every pixel between lock and arm was dead drag (user report 2026-08-29
- * 「右滑的过程中最开始有真空期,有一段卡的地方」). The release verdict still
+ * every pixel between lock and arm would be dead drag. The release verdict still
  * decides the outcome, so arming early cannot commit a false open.
  */
 const OPEN_FOLLOW_ARM_PX = 8
@@ -129,7 +120,7 @@ const OPEN_FOLLOW_ARM_PX = 8
  * only demands `|dx| > |dy|` for the ONE sample that crosses the lock
  * threshold, and arming flips the host state immediately, so a scroll flick
  * whose first few pixels drifted sideways mounted the drawer mid-scroll
- * (dsh-web-mobile v3.3.6 #297/#298 reports the same shape). A genuine
+ * (the same shape as a scroll flick that drifts sideways first). A genuine
  * horizontal swipe keeps |dy| near zero and still arms at OPEN_FOLLOW_ARM_PX, so
  * the no-dead-zone behaviour above survives. The margin (1.2 rather than 1.0)
  * keeps a stroke that merely ties from arming on one lucky sample.
@@ -163,9 +154,9 @@ const CLOSED_SLOT_PCT = 110
 const COMMIT_ANIM_MS = 280
 /** Percentage baseline of the OPEN-direction follow. The host's closed slot
  * is -110%, but following from -110% hides the first 28px of travel (the
- * 10% overshoot of the 280px drawer): the drawer stayed invisible until
- * ~dx=28 — user report 「刚开始会卡一下，之后才会拖出来」(measured: first
- * paint at dx=12 was left=-296, edge reached the viewport only at dx=28).
+ * 10% overshoot of the 280px drawer): the drawer would stay invisible until
+ * ~dx=28 (measured: first paint at dx=12 was left=-296, edge reached the
+ * viewport only at dx=28).
  * 101% keeps a small hidden margin (subpixel safety, would-be sliver at
  * exactly -100%) so the drawer edge answers the finger right after the
  * axis lock: at the 8px arm the edge is already ~5px on-screen (-102% left
@@ -194,9 +185,8 @@ let cooldownUntil = 0
 /** Element whose stroke was marked consumed (null = no live mark). */
 let consumedEl: Element | null = null
 
-/** B 档 follow state — one cache per stroke, set once at lock time so the
- * per-move writes never read layout (the spec review's rAF-contention
- * constraint). followDrawer stays bound for the whole stroke so a
+/** Follow state: one cache per stroke, set once at lock time so the
+ * per-move writes never read layout (rAF contention). followDrawer stays bound for the whole stroke so a
  * released-then-re-engaged stroke (direction wobble) reuses the cache. */
 let followDrawer: HTMLElement | null = null
 let followEngaged = false
@@ -263,14 +253,12 @@ function classifySwipe(
   if (Math.abs(dx) <= t.lockPx) return 'none'
   if (Math.abs(dx) <= Math.abs(m.dy)) return 'none'
   if (t.drawerOpen) {
-    // BOTH horizontal directions close (2026-08-29 sixth round, user report
-    // 「根本没法左滑关闭」). Leftward is the natural "push it back into its
+    // BOTH horizontal directions close. Leftward is the natural "push it back into its
     // slot" gesture — and the only one the follow animation actually paints
     // (followTranslate's close branch follows leftward), so refusing it made
     // the drawer track the finger and then spring back, i.e. the animation
     // promised a close the classifier would not honor. Rightward stays
-    // accepted verbatim: four tuning rounds of muscle memory ride on it and
-    // failure scenarios B0/B1/B2 assert it. Nothing else competes for a
+    // accepted verbatim (users already swipe that way). Nothing else competes for a
     // horizontal stroke while the drawer is open, so accepting both costs no
     // ambiguity.
     const travel = Math.abs(dx)
@@ -371,17 +359,17 @@ function hitTestStart(
 }
 
 /**
- * Pure follow mapping (B 档): the translateX (px) to paint for a stroke
+ * Pure follow mapping: the translateX (px) to paint for a stroke
  * sample, or null when THIS sample has no follow. `closedTx` is the signed
  * closed-slot translateX (negative LTR, positive RTL — the drawer slides
  * off the anchored edge); `dx` is the RAW pointer delta; normalization
  * mirrors classifySwipe (`d = rtl ? -dx : dx`, rightward-logical positive =
  * toward open).
  *
- * Decision table (C3 hybrid, 2026-08-29 user decision):
+ * Decision table:
  * - close stroke (drawer open): LEFTWARD-logical travel drags the drawer
  *   toward its closed slot, clamped at the slot; rightward-logical → null
- *   (the legacy A 档 close owns that direction — no follow, momentum-honest);
+ *   (the plain close owns that direction: no follow, momentum-honest);
  * - open stroke (drawer closed): NOT used at runtime — the open direction
  *   follows through `followOpenTransform` instead, because its baseline has
  *   to stay a percentage across the subtree swap (see that function). The px
@@ -410,7 +398,7 @@ function followTranslate(
 }
 
 /**
- * Pure follow mapping for the OPEN direction (B 档, 2026-08-29 second pass).
+ * Pure follow mapping for the OPEN direction.
  * Returns the CSS transform to paint for a stroke that has already
  * early-committed the host state, or null when this sample has no follow
  * (leftward-logical travel, i.e. pulled back past the stroke origin).
@@ -679,8 +667,7 @@ export function shouldPreventTouchMove(trackingPointer: number, touches: number,
  * collapsed it is a ~206px rail holding only Task Board / SSH / Files /
  * Session log (79 nodes, ZERO `role=treeitem`), open it is the ~280px drawer
  * with the session tree and footer (389 nodes, 15 treeitems). Dragging the
- * closed column would only reveal the rail (measured 2026-08-29, the user's
- * "完全不同的 UI、没有真实会话、位置全乱" report). The open direction therefore
+ * closed column would only reveal the rail (measured: a different UI with no real sessions). The open direction therefore
  * commits FIRST and follows AFTER (armOpenFollow), which is also why its
  * baseline must stay a percentage rather than a px value cached here.
  */
@@ -712,14 +699,12 @@ function startFollow(): void {
   // The slot is 110% of the element's OWN width (the host's closed rule is
   // translateX(-110%), the extra 10% covering any shadow).
   //
-  // Measuring the OPEN drawer is load-bearing (2026-08-29 seventh round,
-  // user report 「左滑的时候会卡一下…会突然有出现半开不开的样子」 →
-  // 「UI 会停在我最终滑动的地方，之后消失」). The previous baseline was a
-  // slot observed on the CLOSED host, i.e. on the ~206px nav rail
+  // Measuring the OPEN drawer is load-bearing: a baseline taken from a slot
+  // observed on the CLOSED host would be wrong, namely i.e. on the ~206px nav rail
   // (~-226.7px) — but the drawer being dragged is ~280px and parks at
-  // ~-308px. followTranslate clamps at the slot, so the drag froze 81px
-  // short of the edge: the drawer stopped under a still-moving finger
-  // (「半开不开」), and the release then had to travel that remainder,
+  // ~-308px. followTranslate clamps at the slot, so the drag would freeze 81px
+  // short of the edge: the drawer stops under a still-moving finger
+  // (half-open), and the release then had to travel that remainder,
   // reading as a stall followed by a disappearance.
   //
   // Width is stable for the duration of a close stroke (no subtree swap
@@ -740,7 +725,7 @@ function startFollow(): void {
  * one frame and the user sees it snap into place before the follow starts.
  *
  * The backdrop and the FAB swap at the flip, which is the documented binary
- * behavior (spec review 缺陷 2: no opacity-following backdrop).
+ * behavior (no opacity-following backdrop).
  */
 /** True while the drawer subtree layout+paint is deliberately deferred by
  * the arm-time content-visibility split (see armOpenFollow). */
@@ -769,8 +754,7 @@ function armOpenFollow(ctx: ClientContext): void {
   drawer.style.setProperty('transition', 'none', 'important')
   const pinned = followOpenTransform(0.0001, strokeRtl)
   drawer.style.setProperty('transform', pinned ?? `translateX(-${CLOSED_SLOT_PCT}%)`, 'important')
-  // Split the mount cost (2026-08-29, user report 「滑动不会立刻生效，而是卡
-  // 那么零点几秒」): the toggle below synchronously mounts the 389-node
+  // Split the mount cost: the toggle below synchronously mounts the 389-node
   // drawer subtree, and reconcile + style + layout + paint all land in ONE
   // long task — measured 308ms at 4x CPU throttle, a quarter-second of
   // frozen screen on a phone. content-visibility:hidden (set BEFORE the
@@ -801,8 +785,8 @@ function armOpenFollow(ctx: ClientContext): void {
  * containing-block rule for the settings overlay), which outranks a plain
  * inline declaration: a normal `style.transform = ...` leaves the computed
  * transform at `none` and the drawer never moves. That is exactly how the
- * first follow implementation shipped invisible while every inline-string
- * assertion passed (2026-08-29) — assert COMPUTED transform, never
+ * a naive follow implementation ships invisible while every inline-string
+ * assertion passes: assert COMPUTED transform, never
  * `element.style.transform`.
  */
 function applyFollow(ctx: ClientContext, dx: number, dy: number): void {
@@ -892,7 +876,7 @@ function releaseFollowStyles(): void {
  * mid-animation at t≈200ms of a 280ms transition (width 280→206, tx jumped
  * -207.6→-181.9 as -110% re-resolved against the narrower rail). Flipping
  * first therefore replaces the drawer's content and retargets its transition
- * IN FLIGHT — user report 「最后抽屉样式突然消失,不是自然的动画收起」.
+ * IN FLIGHT, which shows as the drawer styling vanishing instead of animating.
  * Late commit: animate the inline transform to the slot, flip only when the
  * drawer is already off-screen, then drop the inline pair. */
 let pendingCommit: { el: HTMLElement; ctx: ClientContext; timer: number } | null = null
@@ -1069,12 +1053,9 @@ function beginStroke(
   if (findHorizontalScroller(chainFrom(event.target)) !== null) return false
   const open = drawerOpen()
   if (open) {
-    // Close strokes may start ANYWHERE over the frame (2026-08-29 sixth
-    // round, user report 「希望打开抽屉之后以外的部分可以进行左滑」). The
-    // previous gate required the start point inside the drawer's own
-    // geometry and explicitly rejected the backdrop, so the ~28% of the
-    // screen beside the drawer swallowed every swipe — combined with the
-    // leftward verdict being refused, closing felt impossible. Nothing else
+    // Close strokes may start ANYWHERE over the frame: gating on the drawer's
+    // own geometry would make the ~28% of the screen beside it swallow every
+    // swipe, and closing would feel impossible. Nothing else
     // owns a horizontal stroke while the drawer is open (the conversation is
     // behind the backdrop), so the whole frame is fair game.
     //
@@ -1141,9 +1122,8 @@ function pushSample(event: PointerEvent): void {
 /**
  * Release the stroke: classify, then either commit or spring back.
  *
- * B 档 ordering is load-bearing: the verdict is computed FIRST (the follow
- * position IS dx, so classifySwipe decides complete-vs-revert exactly as in
- * A 档), then the inline follow styles are dropped — restoring the host
+ * Ordering is load-bearing: the verdict is computed FIRST (the follow
+ * position IS dx, so classifySwipe decides complete-vs-revert), then the inline follow styles are dropped, restoring the host
  * transition and clearing the transform starts an animation toward the
  * drawer's CURRENT host state — and only then does the commit flip the host
  * state, retargeting that transition within the SAME task. No paint happens
@@ -1324,8 +1304,8 @@ export function installSidebarSwipe(ctx: ClientContext): void {
       // no coordinates of its own (see cancelStroke).
       lastX = event.clientX
       lastY = event.clientY
-      // A modal may rise mid-stroke (e.g. an a11y trap opening) — spec review
-      // 缺陷 1's guard, now per-MOVE because B 档 paints a transform the
+      // A modal may rise mid-stroke (e.g. an a11y trap opening). The guard runs
+      // per MOVE because the follow paints a transform the
       // modal must not inherit: abandon and spring the drawer back.
       if (modalOpen() || takeoverActive()) {
         abortStroke(ctx)

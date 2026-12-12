@@ -27,7 +27,8 @@ export const BASE_CSS = `
   outline-offset: 1px;
 }
 
-/* Floating fallback button (hero / blank phases without a session header).
+/* Floating shell button (its only face is the way back from a panel page, see
+   the exit-panel rule below).
    The top clears the camera band below the status bar; when the client has
    set viewport-fit=cover the safe-area inset moves it below the notch too. */
 [data-mobile-nav="fab"] {

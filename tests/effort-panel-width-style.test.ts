@@ -7,7 +7,7 @@ import { MOBILE_CSS } from '../src/client/styles/index.ts'
 const misc = readFileSync(new URL('../src/client/styles/misc.css.ts', import.meta.url), 'utf8')
 
 /**
- * Effort grade panel shrink-wrap (port of dsh-web-mobile v3.0.6 PR #205).
+ * Effort grade panel shrink-wrap.
  *
  * Measured live at 390px (touch emulation on): the grade shell
  * (`role=menu`, direct `menuitemradio` children Default…Xhigh) computed

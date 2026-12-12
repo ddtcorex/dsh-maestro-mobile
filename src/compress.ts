@@ -17,13 +17,12 @@
  *   always matches what is sent. Non-JSON responses call the original
  *   `writeHead` immediately and are never touched.
  * - Compression itself runs OFF the event loop (`brotliCompress` / `gzip` with
- *   a callback = libuv thread pool). It used to run synchronously inside
- *   `end()`, and one multi-megabyte JSON response blocked every other request
- *   in flight — including the small settings write behind the first-run
- *   notice, which then sat at saving for seconds. `end()` now returns before
- *   the headers are written; the reply completes from the zlib callback
- *   (ported from dsh-web-mobile v3.2.1 #233). Identity (no compression
- *   needed) and the abandon paths stay synchronous.
+ *   a callback = libuv thread pool). Synchronous compression inside `end()`
+ *   would let one multi-megabyte JSON response block every other request in
+ *   flight, including the small settings write behind the first-run notice.
+ *   `end()` therefore returns before the headers are written; the reply
+ *   completes from the zlib callback. Identity (no compression needed) and
+ *   the abandon paths stay synchronous.
  *
  * The browser's fetch decompresses transparently, so no client change is
  * needed. SSE (`text/event-stream`) is intentionally left uncompressed: it is
@@ -142,7 +141,7 @@ function writeHeadWith(res: ServerResponse, origWriteHead: (...args: unknown[]) 
 
 /**
  * Finish a deferred JSON response from the zlib callback, i.e. off the event
- * loop (libuv thread pool). Everything the synchronous path used to do inside
+ * loop (libuv thread pool). Everything the synchronous path would do inside
  * `end()` — header replay, `Content-Encoding`/`Content-Length` rewrite, body
  * write, buffered `write()` callbacks — happens here, one tick later at the
  * earliest. `end()` has already returned by then, so:
@@ -294,9 +293,8 @@ export function installResponseCompression(): () => void {
     }
 
     // Large JSON: compress ASYNCHRONOUSLY and finish the reply from the zlib
-    // callback. See the module doc: keeping zlib on the event loop here used to
-    // stall every other in-flight request on a phone-sized host (first-run
-    // notice stuck at saving). end() must therefore return before any byte of
+    // callback. See the module doc: keeping zlib on the event loop here would
+    // stall every other in-flight request on a phone-sized host. end() must therefore return before any byte of
     // this response is written — headers, body and the buffered write()
     // callbacks all land in finishDeferred().
     finishDeferred(this, pending, body, callbacks, origWriteHead, origWrite, origEnd)
