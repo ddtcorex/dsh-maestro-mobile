@@ -7,7 +7,7 @@ const misc = readFileSync(new URL('../src/client/styles/misc.css.ts', import.met
 const LIGHTBOX = 'div[role="dialog"][aria-modal="true"]:has(> :first-child > img)'
 
 test('the image lightbox keeps a full-viewport hit area on tablet', () => {
-  // Ported from dsh-web-mobile v3.2.1 #234: the tablet block caps every
+  // The tablet block caps every
   // [aria-modal="true"] to min(100vw - 32px, 720px) centered. The host
   // ImageLightbox (role=dialog + aria-modal, stage last child = close
   // button > svg) matches the cap's :not(...) branch, so fixed inset:0

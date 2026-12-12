@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 /**
- * The mobile drawer used to carry its own Session log button. DSH now serves
+ * The mobile drawer carries no Session log button: DSH serves
  * "Download session log" in the session header's context menu, which this plugin
  * surfaces on phones already, so the drawer copy is duplicated UI.
  *

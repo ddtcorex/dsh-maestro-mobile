@@ -4,7 +4,7 @@ import test from 'node:test'
 
 const layout = readFileSync(new URL('../src/client/styles/layout.css.ts', import.meta.url), 'utf8')
 
-test('the drawer keeps an opaque fill when a wallpaper plugin empties bg-base (dsh-web-mobile v3.2.0 #229)', () => {
+test('the drawer keeps an opaque fill when a wallpaper plugin empties bg-base', () => {
   // deepseek-harness-background 0.6.x sets --dsw-alias-bg-base to transparent
   // on body[data-dsh-bg]; the token still exists, so var(--token, fallback)
   // never falls back and the drawer — whose only fill is bg-base — turns

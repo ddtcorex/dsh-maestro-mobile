@@ -35,10 +35,9 @@ test('the stats-row hunter accepts the metric pills the row now renders', () => 
   assert.doesNotMatch(stats, /if \(root\.querySelector\('button'\) !== null\) continue/)
 })
 
-test('the per-token fast path skips the full-tree hunt (v3.0.6 #194 lesson)', () => {
-  // dsh-web-mobile v3.0.6 #194: the status task ran a full read/write cycle
-  // every streaming frame with no skip-if-unchanged, janking scroll and
-  // drawer on long sessions. This task wakes on every mutation
+test('the per-token fast path skips the full-tree hunt ', () => {
+  // A status task without skip-if-unchanged would run a full read/write cycle
+  // every streaming frame, janking scroll and drawer on long sessions. This task wakes on every mutation
   // (scopes ['*']), so the fast path — anchor alive => fold TPS and return
   // before the document-wide `[data-phase] [class*="_root"]` scan — is the
   // whole performance story. Pin its order: the anchor aliveness check and
@@ -55,7 +54,7 @@ test('the per-token fast path skips the full-tree hunt (v3.0.6 #194 lesson)', ()
   assert.match(stats, /if \(\[\.\.\.stats\.children\]\.some\(\(c\) => \/\^TPS/)
 })
 
-test('the shared candidate predicate accepts the strip and rejects lookalikes (dsh-web-mobile v3.2.0 #216)', () => {
+test('the shared candidate predicate accepts the strip and rejects lookalikes', () => {
   // Behavioural: calls the real exported predicate with stub elements.
   // Host 0.2.1 split StatsPills into activity/usage slot entries with no
   // shared _root container — the predicate is what lets the [data-slot]

@@ -6,13 +6,9 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 const layout = read('src/client/styles/layout.css.ts')
 const question = read('src/client/effects/question-fullscreen.ts')
 
-// Ports from mexiaosqwq/dsh-web-mobile v3.2.3 (#258, #260). Each one is a
-// behaviour this plugin can carry without the upstream visible-band shell:
+// Two behaviours this plugin carries without the upstream visible-band shell:
 // a composer row that should only be yielded in landscape, and a card lookup
-// that should not walk the whole document on every mutation batch. The third
-// port of that set, the guarded observer connection in the session focus guard,
-// went with the guard itself: the host now skips the session-switch focus on
-// its own, so there is no window left to observe.
+// that should not walk the whole document on every mutation batch.
 
 test('the question card lookup is scoped to the composer seat and cached', () => {
   assert.match(question, /seatCache/u, 'seat must be cached')
