@@ -20,7 +20,8 @@ import semver from 'semver'
  * Keep both checks: the shape (one shared range, ceiling present) and the
  * behaviour (the release in use satisfies it). Bump `HOST_RELEASE_UNDER_TEST`
  * with every host upgrade; `DSH_HOST_VERSION` lets CI prove the same claim for
- * another release without editing the file.
+ * another release without editing the file. The range carries a `<0.4.0-0`
+ * ceiling since DSH 0.3.0, and still admits the rollback host `0.2.3-alpha.4`.
  */
 const here = dirname(fileURLToPath(import.meta.url))
 const manifest = JSON.parse(readFileSync(resolve(here, '../package.json'), 'utf8')) as {
@@ -30,10 +31,10 @@ const manifest = JSON.parse(readFileSync(resolve(here, '../package.json'), 'utf8
 }
 
 /** The DSH release this checkout is verified against. */
-const HOST_RELEASE_UNDER_TEST = '0.2.3-alpha.3'
+const HOST_RELEASE_UNDER_TEST = '0.3.0-rc.1'
 
 /** The cordis build the host ships (a runtime peer, not a dsh package). */
-const CORDIS_RELEASE_UNDER_TEST = '4.2.0-alpha.2'
+const CORDIS_RELEASE_UNDER_TEST = '4.2.0'
 
 /**
  * The host's row gate evaluates peers with `includePrerelease: true`
@@ -46,7 +47,7 @@ const CORDIS_RELEASE_UNDER_TEST = '4.2.0-alpha.2'
 const GATE_SEMANTICS = { includePrerelease: true } as const
 
 /** The range every `@deepseek-ai/dsh-*` peer must declare. */
-const DSH_PEER_RANGE = '>=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-0 <0.3.0-0'
+const DSH_PEER_RANGE = '>=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-0 <0.3.0-0 || >=0.3.0-0 <0.4.0-0'
 
 function dshPeers(): Array<[string, string]> {
   return Object.entries(manifest.peerDependencies ?? {}).filter(
@@ -58,10 +59,10 @@ test('declares at least one dsh peer (sanity: the guard would be vacuous otherwi
   assert.ok(dshPeers().length > 0)
 })
 
-test('every dsh peer declares the same range and keeps a 0.3 ceiling', () => {
+test('every dsh peer declares the same range and keeps a 0.4 ceiling', () => {
   for (const [name, range] of dshPeers()) {
     assert.equal(range, DSH_PEER_RANGE, name)
-    assert.match(range, /<\s*0\.3\.0-0/, `${name} must keep the 0.3 ceiling with the -0 suffix`)
+    assert.match(range, /<\s*0\.4\.0-0/, `${name} must keep the 0.4 ceiling with the -0 suffix`)
   }
 })
 
@@ -79,7 +80,13 @@ test('the range accepts the same line and refuses the next minor line', () => {
   for (const [name, range] of dshPeers()) {
     assert.equal(semver.satisfies('0.2.2', range), true, `${name} must accept 0.2.2`)
     assert.equal(semver.satisfies('0.2.3', range), true, `${name} must accept 0.2.3`)
-    assert.equal(semver.satisfies('0.3.0', range), false, `${name} must refuse 0.3.0`)
+    assert.equal(semver.satisfies('0.4.0', range), false, `${name} must refuse 0.4.0`)
+    assert.equal(semver.satisfies('0.4.0-alpha.1', range, GATE_SEMANTICS), false, `${name} must refuse 0.4.0`)
+    assert.equal(
+      semver.satisfies('0.2.3-alpha.4', range, GATE_SEMANTICS),
+      true,
+      `${name} must still admit the rollback host 0.2.3-alpha.4`,
+    )
   }
 })
 
