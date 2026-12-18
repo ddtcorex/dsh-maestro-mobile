@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-18
+
 ### Breaking
 
 - Support only DSH 0.3.x: every `@deepseek-ai/dsh-*` peer and `engines.dsh` are `>=0.3.0-0 <0.4.0-0`, the `@deepseek-ai/cordis` peer is `~4.2.0`, and `engines.node` is `^24.22.3 || >=26.13.1`. DevDependencies type-check against 0.3.0-rc.4 and cordis 4.2.1. DSH 0.1.x and 0.2.x are no longer supported.
