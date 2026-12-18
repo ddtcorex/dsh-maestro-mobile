@@ -6,13 +6,15 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+### Breaking
+
+- Support only DSH 0.3.x: every `@deepseek-ai/dsh-*` peer and `engines.dsh` are `>=0.3.0-0 <0.4.0-0`, the `@deepseek-ai/cordis` peer is `~4.2.0`, and `engines.node` is `^24.22.3 || >=26.13.1`. DevDependencies type-check against 0.3.0-rc.4 and cordis 4.2.1. DSH 0.1.x and 0.2.x are no longer supported.
+
 ### Removed
 
+- The dead AionUI compatibility layer: `src/client/effects/aionui-compat.ts`, `src/client/effects/preview-fullscreen.ts`, their `data-aionui-*` / `data-mobile-preview-full` markers, CSS and locale keys, and the two `aionui-*` contracts.
 - The dead response-compression patch (`src/compress.ts`) and its tests. DSH 0.3's `dsh-web-app` ships gzip compression itself, so the patch never installed.
-
-### Changed
-
-- Admit DSH 0.3.x in the dsh peer ranges; type-check against 0.3.0-rc.1.
+- The dead wallpaper and git-graph adaptation: `body[data-dsh-bg]` drawer fills, `src/client/effects/git-chip-reparent.ts` and its CSS, and the `wallpaper-attr` / `gitgraph-chip` contracts.
 
 ### Fixed
 

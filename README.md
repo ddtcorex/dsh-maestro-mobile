@@ -15,8 +15,8 @@ Mobile adaptation for the DeepSeek Harness (DSH) Web UI. On touch-primary device
 
 ## Requirements
 
-- Node.js ≥ 22, pnpm ≥ 11
-- A running [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `web` profile (`pnpm dsh web`), DSH `0.2.x` (verified on `0.2.2-alpha.2`)
+- Node.js `^24.22.3 || >=26.13.1`, pnpm ≥ 11
+- A running [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `web` profile (`pnpm dsh web`), DSH 0.3.x only (`engines.dsh` and every `@deepseek-ai/dsh-*` peer are `>=0.3.0-0 <0.4.0-0`, cordis peer `~4.2.0`)
 - Chromium 105+ for the `:has()` selectors
 
 ## Install
