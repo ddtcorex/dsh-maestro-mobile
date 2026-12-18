@@ -19,10 +19,10 @@
 //   3. no page exception and no `console.error` while the unmounts happen.
 //
 // SCOPE — what this probe does NOT cover: the TPS sub-path only exists while a
-// generation is producing output, so an idle host cannot exercise it, and the
-// git chip only exists inside a git repository session. A PASS here means "no
-// observable leak on this host, in the states reached", not "reparenting is
-// safe". Extend the scenario when a session with a live turn is available.
+// generation is producing output, so an idle host cannot exercise it. A PASS
+// here means "no observable leak on this host, in the states reached", not
+// "reparenting is safe". Extend the scenario when a session with a live turn
+// is available.
 //
 // Env: DSH_PROBE_URL (default http://127.0.0.1:3080/),
 //      DSH_PROBE_SESSION_ID (required — the session the page selects),
@@ -287,7 +287,7 @@ async function main() {
     }
 
     // Open a session row, let the composer mount (that is where the stats strip
-    // and the git chip live), then switch to another session and re-measure.
+    // lives), then switch to another session and re-measure.
     await client.evaluate(`document.querySelector('button[aria-label="Open sidebar"]')?.click()`)
     await sleep(700)
     const openRow = (index) => client.evaluate(`(() => {
