@@ -3,41 +3,6 @@
 // media query.
 
 export const MISC_CSS = `@media (max-width: 1023px) and (pointer: coarse) {
-  /* ---------- composer dock: swap git branch chip with the todo card ----------
-     The git-graph branch chip (conversation.input.dock, order 100) floats
-     alone at the bottom-left above the input card, with a dead zone to its
-     right; the full-width todo card (order 0) sits above it. Swap them so
-     the chip reads as the stack's top row and the todo card fills the row
-     above the composer. The dock container itself is display:contents
-     (inline style) — its children are direct flex items of the composer
-     stack, so order on the children is what reorders them. Only the chip
-     needs an order change: -1 puts it before the todo card (order 0) and
-     before the input card (order 0, later in DOM). The todo card must KEEP
-     its order 0 — raising it past the input card's order 0 would drop it
-     below the composer entirely (2026-08-16 regression, fixed). The queue
-     strip (order 20) keeps hugging the input card. Desktop untouched (this
-     block lives inside the max-width: 1023px media query). */
-  [data-slot="conversation.input.dock"] [data-gitgraph-chip-anchor] {
-    order: -1 !important;
-  }
-  /* Mobile tap target + feedback for the branch chip (git-graph, 24px
-     desktop spec). Two real-world problems: ① the chip is tiny and sits
-     right above the expandable todo card — mis-taps land on the todo card;
-     ② opening the popover waits for the host's /git/branches round-trip
-     (~700ms on device) with zero feedback, so users tap again and toggle
-     the popover closed. Enlarge the target, kill double-tap zoom delay,
-     and give an instant pressed state so a tap reads as registered. */
-  [data-slot="conversation.input.dock"] [data-gitgraph-chip-anchor] [data-gitgraph-chip] {
-    touch-action: manipulation !important;
-    min-height: 34px !important;
-    padding: 0 12px !important;
-    font-size: 13px !important;
-  }
-  [data-slot="conversation.input.dock"] [data-gitgraph-chip-anchor] [data-gitgraph-chip]:active {
-    transform: scale(.96) !important;
-    transition: transform .12s !important;
-  }
-
   /* ---------- iOS focus-zoom floor lives top-level below ----------
      It must not sit inside this phone media: iOS zooms a small field at every
      width and pointer, and the marker it is gated on is armed ungated. */

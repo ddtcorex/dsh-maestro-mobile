@@ -1,10 +1,9 @@
 // CDP probe for the "move a host React node" reparent tasks
-// (dsh-maestro-mobile): stats-line, settings-toolbar-reparent, git-chip-reparent.
+// (dsh-maestro-mobile): stats-line, settings-toolbar-reparent.
 //
-// Three tasks relocate a node React owns and must later remove:
+// Two tasks relocate a node React owns and must later remove:
 //   - `stats-line` moves the TPS readout into the marked stats strip;
-//   - `settings-toolbar-reparent` moves the dialog's header into the nav;
-//   - `git-chip-reparent` moves the git-graph chip into the composer card.
+//   - `settings-toolbar-reparent` moves the dialog's header into the nav.
 //
 // React removes a child from the parent it RECORDED, not from wherever the node
 // now lives, so a moved node can be left behind as an orphan — or make the

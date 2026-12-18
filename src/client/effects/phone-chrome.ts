@@ -2,7 +2,6 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import { createReconcilerCore, mutationDirtyKey } from '../core/reconciler-core.ts'
 import type { ReconcilerTask } from '../core/reconciler-core.ts'
 import { createStatsLineTask } from './stats-line.ts'
-import { createGitChipTask } from './git-chip-reparent.ts'
 import { createSettingsToolbarTask } from './settings-toolbar-reparent.ts'
 import { findBlockingModal, SHELL_DRAWER_DIALOG_SELECTOR } from './modal-scope.ts'
 
@@ -411,7 +410,6 @@ export function registerReconcileTasks(): () => void {
   if (reconcileTasksRegistered) return () => {}
   reconcileTasksRegistered = true
   const removeTasks = [
-    addReconcilerTask(createGitChipTask()),
     addReconcilerTask(createSettingsToolbarTask()),
     addReconcilerTask(createStatsLineTask()),
   ]
