@@ -1,20 +1,10 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import { createReconcilerCore, mutationDirtyKey } from '../core/reconciler-core.ts'
 import type { ReconcilerTask } from '../core/reconciler-core.ts'
-import { createPreviewCloseTask, createSheetRiseTask } from './aionui-compat.ts'
 import { createStatsLineTask } from './stats-line.ts'
-import { createPreviewFullscreenTask } from './preview-fullscreen.ts'
 import { createGitChipTask } from './git-chip-reparent.ts'
 import { createSettingsToolbarTask } from './settings-toolbar-reparent.ts'
 import { findBlockingModal, SHELL_DRAWER_DIALOG_SELECTOR } from './modal-scope.ts'
-
-// The custom client bundler cannot resolve `../` requires from src/client/effects,
-// so this mirrors the namespace id from src/client/i18n/locales.ts. Keep in sync.
-// Prefixed (dshMaestroMobileNav) so a co-installed copy (e.g. an embedded
-// duplicate inside another plugin, cf. dsh-web-mobile v3.0.6 #165/PR #167 where
-// a shared generic namespace made locale.register throw and bricked boot)
-// can never collide with this plugin's dictionaries.
-const NS = 'dshMaestroMobileNav'
 
 /** Same width bound as the shell's SIDEBAR_AUTO_COLLAPSE (viewport < 1024),
  *  ANDed with a touch-primary pointer guard. Width alone cannot tell a phone
@@ -96,9 +86,6 @@ export function installFrameController(): () => void {
   const clearMarker = (el: HTMLElement | null): void => {
     if (el === null) return
     el.removeAttribute('data-mobile-nav')
-    el.removeAttribute('data-mobile-preview-full')
-    el.removeAttribute('data-aionui-explorer-open')
-    el.removeAttribute('data-aionui-preview-open')
   }
   const removeTask = addReconcilerTask({
     name: 'frame-marker',
@@ -140,7 +127,7 @@ export function installFrameController(): () => void {
  * One unit of DOM reconciliation driven by the shared full-tree observer.
  * Defined in the DOM-free core so registration / dirty routing / coalescing
  * are unit-testable; kept reachable from here so the third-party task modules
- * (aionui-compat, stats-line) keep importing it via `./phone-chrome.ts`.
+ * (stats-line) keep importing it via `./phone-chrome.ts`.
  */
 export type { ReconcilerTask } from '../core/reconciler-core.ts'
 
@@ -197,9 +184,6 @@ export function installReconciler(ctx: ClientContext): () => void {
         'class',
         'data-phase',
         'data-sidebar-collapsed',
-        'data-aionui-explorer-open',
-        'data-aionui-preview-open',
-        'data-mobile-preview-full',
       ],
     })
     core.activate()
@@ -423,16 +407,12 @@ export function installOverlayInteractions(ctx: ClientContext): void {
  * unregisters every task and resets the flag, so a same-environment plugin
  * reload can rebuild the reconciler from scratch.
  */
-export function registerReconcileTasks(ctx: ClientContext): () => void {
+export function registerReconcileTasks(): () => void {
   if (reconcileTasksRegistered) return () => {}
   reconcileTasksRegistered = true
-  const t = ctx.locale.bind(NS)
   const removeTasks = [
-    addReconcilerTask(createPreviewFullscreenTask(t)),
     addReconcilerTask(createGitChipTask()),
     addReconcilerTask(createSettingsToolbarTask()),
-    addReconcilerTask(createPreviewCloseTask()),
-    addReconcilerTask(createSheetRiseTask()),
     addReconcilerTask(createStatsLineTask()),
   ]
   return () => {

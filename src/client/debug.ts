@@ -52,8 +52,8 @@ function describeNode(node: unknown): string {
 /**
  * Debug badge for ?dsh-maestro-mobile-debug=1
  * Renders a live state overlay (URL, viewport, media queries, shell chrome,
- * aionui columns, captured errors) so a phone-side repro can be diagnosed
- * without guessing. No-op unless one of the query params is present.
+ * captured errors) so a phone-side repro can be diagnosed without guessing.
+ * No-op unless one of the query params is present.
  *
  * It also records a captured-event trace and freezes it when the operator taps
  * the badge: touch-event order (pointer/touch/mouse/focus/click), whether each
@@ -177,8 +177,6 @@ export function installDebugBadge(ctx: ClientContext): void {
         `W ${innerWidth} x ${innerHeight} dpr ${devicePixelRatio}`,
         `mq≤1023 ${matchMedia(MOBILE_QUERY).matches}  mq≥1024 ${matchMedia(DESKTOP_QUERY).matches}`,
         `css ${q('style[data-plugin-css*="mobile"]')}  frame ${!!frame}`,
-        `previewCol ${vis('[data-aionui-preview-col]')}  explorerCol ${vis('[data-aionui-explorer-col]')}`,
-        `previewOpen ${frame?.hasAttribute('data-aionui-preview-open') ?? '?'}  explorerOpen ${frame?.hasAttribute('data-aionui-explorer-open') ?? '?'}  previewFull ${frame?.hasAttribute('data-mobile-preview-full') ?? '?'}`,
         `header ${vis('[data-phase] header')}  composer ${q(EDITOR_SELECTOR)}`,
         `phase ${document.querySelector('[data-phase]')?.getAttribute('data-phase') ?? '?'}`,
         `errs ${errors.slice(-5).join(' | ') || 'none'}`,

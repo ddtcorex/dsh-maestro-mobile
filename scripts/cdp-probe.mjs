@@ -574,14 +574,13 @@ async function runCoreScenario(client, config, signal, pageErrors) {
       };
       return {
         frame: document.querySelector(${JSON.stringify(MOBILE_FRAME_SELECTOR)}) !== null,
-        preview: document.querySelector('[data-mobile-preview-full]') !== null,
         toggleVisible: visible(${JSON.stringify(MOBILE_TOGGLE_SELECTOR)}),
         fabVisible: visible(${JSON.stringify(MOBILE_FAB_SELECTOR)}),
       };
     })()`);
-    return !state.frame && !state.preview && !state.toggleVisible && !state.fabVisible ? state : null;
+    return !state.frame && !state.toggleVisible && !state.fabVisible ? state : null;
   });
-  pass('desktop.no-op', 'frame=absent preview=absent controls=hidden');
+  pass('desktop.no-op', 'frame=absent controls=hidden');
 
   // Exact 1024px boundary: still desktop (mobile query is max-width: 1023px).
   await setViewport(client, 1024, 800, false);
@@ -596,14 +595,13 @@ async function runCoreScenario(client, config, signal, pageErrors) {
       };
       return {
         frame: document.querySelector(${JSON.stringify(MOBILE_FRAME_SELECTOR)}) !== null,
-        preview: document.querySelector('[data-mobile-preview-full]') !== null,
         toggleVisible: visible(${JSON.stringify(MOBILE_TOGGLE_SELECTOR)}),
         fabVisible: visible(${JSON.stringify(MOBILE_FAB_SELECTOR)}),
       };
     })()`);
-    return !state.frame && !state.preview && !state.toggleVisible && !state.fabVisible ? state : null;
+    return !state.frame && !state.toggleVisible && !state.fabVisible ? state : null;
   });
-  pass('desktop.boundary-1024', 'frame=absent preview=absent controls=hidden');
+  pass('desktop.boundary-1024', 'frame=absent controls=hidden');
 
   // Narrow DESKTOP window (900px, fine/no pointer): must stay desktop. Width
   // alone used to arm the whole mobile shell here, and the pointer state is

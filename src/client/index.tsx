@@ -7,7 +7,6 @@ import { installFrameController, installOverlayInteractions, installPhoneChrome,
 import { createPanelExit, installPanelRowExit } from './effects/panel-exit.ts'
 import { mountPluginStylesheet } from './effects/plugin-stylesheet.ts'
 import { installSelectionScope } from './effects/selection-scope.ts'
-import { installAionuiCompat } from './effects/aionui-compat.ts'
 import { installSidebarSwipe } from './effects/sidebar-swipe.ts'
 import { installOverlayMenuTapGuard } from './effects/overlay-menu-tap-guard.ts'
 import { installComposerKeyboardTouch } from './effects/composer-keyboard-touch.ts'
@@ -63,7 +62,7 @@ export function apply(ctx: ClientContext): void {
     const stops = [
       installFrameController(),
       installReconciler(ctx),
-      registerReconcileTasks(ctx),
+      registerReconcileTasks(),
     ]
     return () => {
       for (const stop of stops) stop()
@@ -101,8 +100,6 @@ export function apply(ctx: ClientContext): void {
   // floor in misc.css.ts holds on iPad viewports that never match the phone
   // breakpoint. Non-iOS engines never carry the marker.
   installIosZoomGuard(ctx)
-
-  installAionuiCompat(ctx)
 
   // Composer toolbar soft-keyboard guard: upstream keepFocus forces focus on
   // the contenteditable for every toolbar mousedown, which pops the soft

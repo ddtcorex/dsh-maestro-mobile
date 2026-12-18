@@ -70,7 +70,7 @@ DSH_PROBE_SESSION_ID=<id> pnpm smoke:cdp
 - The delete route authenticates through the host (`connection.requestRejection`) because the `/api` launch-token fence is a prefix route that an exact route shadows; it fails closed with `503 admission-unavailable` when the host publishes no connection service.
 - `src/client/index.tsx` injects `['slots','layout','locale','sessionLogDownload','sessions','workspaces']`, registers locale dictionaries, injects one `<style data-plugin>` tag, and registers three slots (`MobileNavToggle` in the session header, `MobileDrawerFooter` in the sidebar foot, `ShellOverlay` backdrop + FAB).
 - Shared full-tree reconciler: `src/client/core/reconciler-core.ts` (zero-import engine) + `phone-chrome.ts` (a single `MutationObserver` driving `installMobileEffect`).
-- Styles are concatenated `tokens → base → layout → sheet → explorer-sheet → composer → settings-sheet → misc` into one tag; mobile rules target `(max-width: 1023px) and (pointer: coarse)`.
+- Styles are concatenated `tokens → base → layout → composer → settings-sheet → misc` into one tag; mobile rules target `(max-width: 1023px) and (pointer: coarse)`.
 
 ## License
 
