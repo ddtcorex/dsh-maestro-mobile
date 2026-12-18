@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+### Removed
+
+- The dead response-compression patch (`src/compress.ts`) and its tests. DSH 0.3's `dsh-web-app` ships gzip compression itself, so the patch never installed.
+
 ### Changed
 
 - Admit DSH 0.3.x in the dsh peer ranges; type-check against 0.3.0-rc.1.
