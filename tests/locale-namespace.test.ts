@@ -29,7 +29,6 @@ test('no locale registration path still uses the generic mobileNav namespace', (
     'client/index.tsx',
     'client/effects/phone-chrome.ts',
     'client/effects/session-menu.ts',
-    'client/effects/preview-fullscreen.ts',
   ]
   const offenders: string[] = []
   for (const rel of files) {

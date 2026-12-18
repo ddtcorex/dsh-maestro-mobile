@@ -1,8 +1,7 @@
 /**
- * dsh-maestro-mobile, node half. Client UI plugin with two host capabilities:
- * transparent gzip/brotli compression for large JSON responses (long-session
- * history is megabytes on a phone) and the session-delete route the mobile
- * drawer needs (the host session menu only knows rename / fork / archive).
+ * dsh-maestro-mobile, node half. Client UI plugin with one host capability:
+ * the session-delete route the mobile drawer needs (the host session menu only
+ * knows rename / fork / archive).
  * The delete route authenticates through the host connection service before it
  * touches anything (see delete-route.ts: the host's /api fence is a prefix
  * route an exact route shadows).
@@ -16,7 +15,6 @@
  * instead of a crash.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { hostCompressionEnabled, installResponseCompression } from './compress.js'
 import { deleteCapabilities, deleteSession, type DeleteSessionDeps } from './delete-session.js'
 import { admitRequest, isTrustedDeleteRequest, parseDeleteBody, readDeleteBody } from './delete-route.js'
 
@@ -74,22 +72,6 @@ export function apply(ctx: HostContext): void {
   // persistence / session / agent / workspace services are read per request so
   // host shapes without them degrade to a structured 503.
   ctx.inject(['webServer'], (webCtx) => {
-    // Transparent gzip/brotli for large JSON responses (long-session history
-    // is megabytes on a phone). Patches http.ServerResponse.prototype; the
-    // disposer restores it on plugin unload/reload.
-    // Ported from mexiaosqwq/dsh-web-mobile v2.1.5 (wzxmt-zhc fork).
-    //
-    // Skipped when the host already compresses: 0.2.2-alpha.2 ships
-    // compression@1.8.2 and the deployed profile enables it, and that
-    // middleware intercepts writeHead before a patched prototype sees it
-    // (measured: identical brotli body with and without this patch), so the
-    // process-wide patch would be dead weight. A profile that leaves the host
-    // default `compression: 'none'` still gets the patch.
-    webCtx.effect(() => {
-      if (hostCompressionEnabled(webCtx.webServer)) return () => {}
-      return installResponseCompression()
-    }, 'dsh-maestro-mobile: response compression')
-
     // The delete flow reads three non-contractual host faces (store / detach /
     // detachEntered / persistence.config.root). Report once, on the first
     // delete request, when the host shape no longer offers them: the flow then

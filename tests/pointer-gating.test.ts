@@ -7,7 +7,6 @@ const read = (path: string): string => readFileSync(new URL(path, root), 'utf8')
 
 const STYLE_FILES = [
   'composer.css.ts',
-  'explorer-sheet.css.ts',
   'layout.css.ts',
   'misc.css.ts',
   'settings-sheet.css.ts',

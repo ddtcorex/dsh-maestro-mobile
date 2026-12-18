@@ -1,5 +1,5 @@
 {
-  "$comment": "Upstream DOM/CSS contracts this plugin depends on, in machine-readable form. Consumer: node scripts/cdp-compat-contracts.mjs — it loads the live page (touch emulation on) and reports HIT / MISS / SKIP per entry. `lazy: true` means the markup only exists in some state (a session open, a tab selected, a dialog open): a MISS is reported as SKIP with the manual step that would reveal it and does not fail the run. A MISS on a non-lazy entry fails the run. Run it after every host upgrade, before anything is reported broken. Entries whose `state` asks you to install another plugin (the aionui suite, the git graph, the wallpaper) are dormant on a host that does not run it: the rules that name those markers stay inert and cost nothing, and the entry is kept for the users who do install it. Do not read a SKIP on one of those as a defect in this plugin.",
+  "$comment": "Upstream DOM/CSS contracts this plugin depends on, in machine-readable form. Consumer: node scripts/cdp-compat-contracts.mjs — it loads the live page (touch emulation on) and reports HIT / MISS / SKIP per entry. `lazy: true` means the markup only exists in some state (a session open, a tab selected, a dialog open): a MISS is reported as SKIP with the manual step that would reveal it and does not fail the run. A MISS on a non-lazy entry fails the run. Run it after every host upgrade, before anything is reported broken. Entries whose `state` asks you to install another plugin are dormant on a host that does not run it: the rules that name those markers stay inert and cost nothing, and the entry is kept for the users who do install it. Do not read a SKIP on one of those as a defect in this plugin.",
   "contracts": [
     {
       "id": "shell-overlay",
@@ -289,33 +289,6 @@
       "note": "settings group heading sizing"
     },
     {
-      "id": "gitgraph-chip",
-      "kind": "marker",
-      "needle": "[data-gitgraph-chip]",
-      "owner": "dsh-git-graph",
-      "lazy": true,
-      "state": "open a session inside a git repository",
-      "note": "dock chip reparented above the composer"
-    },
-    {
-      "id": "aionui-explorer",
-      "kind": "marker",
-      "needle": "[data-aionui-explorer-col]",
-      "owner": "dsh-web-ui-all",
-      "lazy": true,
-      "state": "install the aionui suite and open the explorer",
-      "note": "explorer sheet geometry + takeover yield"
-    },
-    {
-      "id": "aionui-preview",
-      "kind": "marker",
-      "needle": "[data-aionui-preview-col]",
-      "owner": "dsh-web-ui-all",
-      "lazy": true,
-      "state": "install the aionui suite and open a preview",
-      "note": "preview sheet + fullscreen toggle geometry"
-    },
-    {
       "id": "theme-flag",
       "kind": "marker",
       "needle": "[data-ds-dark-theme]",
@@ -430,15 +403,6 @@
       "lazy": true,
       "state": "open any session",
       "note": "0.1.7+: tab row is a direct seat child; one-line horizontal scroll contract lives here."
-    },
-    {
-      "id": "wallpaper-attr",
-      "kind": "marker",
-      "needle": "[data-dsh-bg]",
-      "owner": "deepseek-harness-background",
-      "lazy": true,
-      "state": "install the wallpaper plugin and set a background",
-      "note": "wallpaper-gated opaque drawer fills (layout.css.ts): the plugin empties --dsw-alias-bg-base on this body flag, see tests/wallpaper-surface-fill.test.ts"
     },
     {
       "id": "composer-stats-slot",

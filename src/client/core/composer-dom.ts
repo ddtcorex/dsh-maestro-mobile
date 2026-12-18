@@ -3,7 +3,7 @@
  *
  * `[data-composer-input]` is the Lexical editing surface upstream draws, and the
  * literal was spelled out in five modules (both composer effects, the debug
- * badge, the git-chip re-parent and the stats-row hunter) while two of them also
+ * badge and the stats-row hunter) while two of them also
  * carried their own copy of `editorElement()`. Upstream rebuilds the
  * conversation package between releases, so this marker is exactly the kind of
  * fact that must have one home - see docs/upstream/compat-contracts.json for the

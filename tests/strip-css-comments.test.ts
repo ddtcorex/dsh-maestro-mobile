@@ -25,7 +25,7 @@ test('a module that interpolates is refused rather than truncated', () => {
 
 test('every styles module strips without changing its rule count', async () => {
   const { readFile } = await import('node:fs/promises')
-  const names = ['base', 'composer', 'explorer-sheet', 'layout', 'misc', 'settings-sheet', 'tokens']
+  const names = ['base', 'composer', 'layout', 'misc', 'settings-sheet', 'tokens']
   for (const name of names) {
     const source = await readFile(new URL(`../.client-build/styles/${name}.css.js`, import.meta.url), 'utf8').catch(() => null)
     // The emit dir only exists mid-build; the source-level check below still runs.
@@ -39,7 +39,7 @@ test('every styles module strips without changing its rule count', async () => {
 
 test('no stylesheet source hides a comment opener inside a string or url()', async () => {
   const { readFile } = await import('node:fs/promises')
-  const names = ['base', 'composer', 'explorer-sheet', 'layout', 'misc', 'settings-sheet', 'tokens']
+  const names = ['base', 'composer', 'layout', 'misc', 'settings-sheet', 'tokens']
   for (const name of names) {
     const source = await readFile(new URL(`../src/client/styles/${name}.css.ts`, import.meta.url), 'utf8')
     // The stripper is regex-based: a `/*` inside a string literal would be eaten

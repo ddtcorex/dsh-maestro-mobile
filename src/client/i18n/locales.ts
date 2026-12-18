@@ -12,8 +12,6 @@ export const en = {
   'open': 'Open directory',
   'close': 'Close directory',
   'backToConversation': 'Back to conversation',
-  'previewFullscreen': 'Fullscreen preview',
-  'previewExitFullscreen': 'Exit fullscreen',
   'questionExpand': 'Expand answer',
   'questionCollapse': 'Collapse answer',
   'deleteSession': 'Delete session',
