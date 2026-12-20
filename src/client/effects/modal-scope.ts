@@ -24,15 +24,22 @@
  * shell's own drawer dialog. The host marker is a data attribute (stable and
  * declared) rather than a CSS-module class, and a real dialog portaled INTO
  * the drawer still carries aria-modal without the marker, so it is still
- * detected. Pinned by tests/swipe-stroke-lifecycle.test.ts.
+ * detected.
+ *
+ * DSH 0.3.0-rc.4 also renders the ContextMeter panel through DocumentPortal:
+ * a `body > [data-document-portal]` wrapper holding `role="dialog"` with NO
+ * `aria-modal`, and the panel owns its own Escape handler. The first selector
+ * alone misses it, so one Esc closed both the panel and the drawer. The
+ * second selector uses a descendant, not `body >`, because of that wrapper.
+ * Pinned by tests/swipe-stroke-lifecycle.test.ts.
  */
 export const SHELL_DRAWER_DIALOG_ATTRIBUTE = 'data-shortcut-modal'
 
 /** The shell's own drawer dialog root (drawer mode + open). */
 export const SHELL_DRAWER_DIALOG_SELECTOR = `[${SHELL_DRAWER_DIALOG_ATTRIBUTE}="sidebar"]`
 
-/** An aria-modal dialog that is not the shell's own drawer. */
-export const BLOCKING_MODAL_SELECTOR = `[aria-modal="true"]:not(${SHELL_DRAWER_DIALOG_SELECTOR})`
+/** A dialog that owns the screen: an aria-modal one, or a portalled one without aria-modal, minus the shell drawer. */
+export const BLOCKING_MODAL_SELECTOR = `[aria-modal="true"]:not(${SHELL_DRAWER_DIALOG_SELECTOR}), body [role="dialog"]:not([aria-modal="true"]):not(${SHELL_DRAWER_DIALOG_SELECTOR})`
 
 /** Minimal structural slice of Document this module needs (node:test friendly). */
 export interface ModalQueryRoot {

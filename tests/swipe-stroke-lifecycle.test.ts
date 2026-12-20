@@ -25,6 +25,18 @@ test('the blocking-modal query steps over the shell drawer dialog', () => {
   )
 })
 
+test('a portalled dialog without aria-modal blocks the drawer Escape', () => {
+  // DSH 0.3.0-rc.4 renders the ContextMeter panel through DocumentPortal: a
+  // `body > [data-document-portal]` wrapper holding `role="dialog"` with NO
+  // `aria-modal`, and the panel handles Escape itself. A query limited to
+  // `[aria-modal="true"]` misses it, so one Esc closes the panel and the drawer.
+  assert.match(
+    BLOCKING_MODAL_SELECTOR,
+    /body \[role="dialog"\]:not\(\[aria-modal="true"\]\)/,
+    `the query must include portalled dialogs without aria-modal, got ${BLOCKING_MODAL_SELECTOR}`,
+  )
+})
+
 test('findBlockingModal asks the document for the blocking-modal query only', () => {
   const asked: string[] = []
   const empty = { querySelector: (selector: string): null => (asked.push(selector), null) }
