@@ -388,16 +388,16 @@ export function installOverlayInteractions(ctx: ClientContext): void {
   installMobileEffect(ctx, 'dsh-maestro-mobile: drawer close (Escape)', () => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
-      // The host drawer owns its own Escape while it is open; its dialog marker is what
-      // says so, and acting again would toggle the drawer straight back open.
-      if (document.querySelector(SHELL_DRAWER_DIALOG_SELECTOR) !== null) return
-      // A foreground dialog owns Escape. preventDefault is load-bearing: the host's
-      // useModalLayer listens on document bubble and closes the drawer unless it sees
-      // defaultPrevented, so a bare return here would still close both surfaces.
+      // A foreground dialog owns Escape before the drawer does. preventDefault is
+      // load-bearing: the host's useModalLayer listens on document bubble and closes
+      // the drawer unless it sees defaultPrevented, so a bare return closes both.
       if (findBlockingModal() !== null) {
         event.preventDefault()
         return
       }
+      // With no foreground dialog the host drawer owns its own Escape; its dialog
+      // marker is what says so, and acting again would toggle it straight back open.
+      if (document.querySelector(SHELL_DRAWER_DIALOG_SELECTOR) !== null) return
       const frame = getFrame()
       if (frame === null || frame.hasAttribute('data-sidebar-collapsed')) return
       ctx.layout.toggleSidebar()

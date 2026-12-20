@@ -50,6 +50,17 @@ test('Escape is handed to the foreground dialog by preventing the host modal lay
   )
 })
 
+test('a foreground dialog is checked before the host drawer Escape handoff', () => {
+  // When the drawer is open the host marks it aria-modal and the plugin hands
+  // Escape to the host. With a foreground dialog also open that early return
+  // skipped the dialog guard entirely, so the drawer still closed.
+  const chrome = readFileSync(new URL('../src/client/effects/phone-chrome.ts', import.meta.url), 'utf8')
+  const foreground = chrome.indexOf('if (findBlockingModal() !== null) {')
+  const drawer = chrome.indexOf('if (document.querySelector(SHELL_DRAWER_DIALOG_SELECTOR) !== null) return')
+  assert.ok(foreground !== -1 && drawer !== -1, 'both Escape guards must exist')
+  assert.ok(foreground < drawer, 'the foreground dialog guard must run before the drawer handoff')
+})
+
 test('findBlockingModal asks the document for the blocking-modal query only', () => {
   const asked: string[] = []
   const empty = { querySelector: (selector: string): null => (asked.push(selector), null) }
