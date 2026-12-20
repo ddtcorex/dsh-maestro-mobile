@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import {
@@ -23,6 +24,41 @@ test('the blocking-modal query steps over the shell drawer dialog', () => {
     BLOCKING_MODAL_SELECTOR.includes(`:not(${SHELL_DRAWER_DIALOG_SELECTOR})`),
     `the query must exclude the drawer dialog, got ${BLOCKING_MODAL_SELECTOR}`,
   )
+})
+
+test('a portalled dialog without aria-modal blocks the drawer Escape', () => {
+  // DSH 0.3.0-rc.4 renders the ContextMeter panel through DocumentPortal: a
+  // `body > [data-document-portal]` wrapper holding `role="dialog"` with NO
+  // `aria-modal`, and the panel handles Escape itself. A query limited to
+  // `[aria-modal="true"]` misses it, so one Esc closes the panel and the drawer.
+  assert.match(
+    BLOCKING_MODAL_SELECTOR,
+    /body \[role="dialog"\]:not\(\[aria-modal="true"\]\)/,
+    `the query must include portalled dialogs without aria-modal, got ${BLOCKING_MODAL_SELECTOR}`,
+  )
+})
+
+test('Escape is handed to the foreground dialog by preventing the host modal layer', () => {
+  // The host's useModalLayer listens on document bubble and stands down only
+  // when defaultPrevented is set. A bare `return` in this plugin's capture
+  // handler leaves the drawer closing even when a foreground dialog owns Escape.
+  const chrome = readFileSync(new URL('../src/client/effects/phone-chrome.ts', import.meta.url), 'utf8')
+  assert.match(
+    chrome,
+    /if \(findBlockingModal\(\) !== null\) \{\s*event\.preventDefault\(\)\s*return\s*\}/,
+    'the drawer Escape must preventDefault when a foreground dialog owns Escape',
+  )
+})
+
+test('a foreground dialog is checked before the host drawer Escape handoff', () => {
+  // When the drawer is open the host marks it aria-modal and the plugin hands
+  // Escape to the host. With a foreground dialog also open that early return
+  // skipped the dialog guard entirely, so the drawer still closed.
+  const chrome = readFileSync(new URL('../src/client/effects/phone-chrome.ts', import.meta.url), 'utf8')
+  const foreground = chrome.indexOf('if (findBlockingModal() !== null) {')
+  const drawer = chrome.indexOf('if (document.querySelector(SHELL_DRAWER_DIALOG_SELECTOR) !== null) return')
+  assert.ok(foreground !== -1 && drawer !== -1, 'both Escape guards must exist')
+  assert.ok(foreground < drawer, 'the foreground dialog guard must run before the drawer handoff')
 })
 
 test('findBlockingModal asks the document for the blocking-modal query only', () => {
