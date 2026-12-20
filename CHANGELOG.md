@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-20
+
+### Fixed
+
+- Escape no longer closes the mobile drawer while a foreground dialog owns it. DSH 0.3.0-rc.4 renders the ContextMeter panel through `DocumentPortal` as `role="dialog"` without `aria-modal`; the blocking-modal query now includes that shape, calls `preventDefault()` so the host modal layer stands down, and checks for the dialog before handing Escape to the drawer host. Ported from `dsh-web-mobile` v3.4.1.
+
 ## [2.0.0] - 2026-12-18
 
 ### Breaking
