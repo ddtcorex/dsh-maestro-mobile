@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import {
@@ -34,6 +35,18 @@ test('a portalled dialog without aria-modal blocks the drawer Escape', () => {
     BLOCKING_MODAL_SELECTOR,
     /body \[role="dialog"\]:not\(\[aria-modal="true"\]\)/,
     `the query must include portalled dialogs without aria-modal, got ${BLOCKING_MODAL_SELECTOR}`,
+  )
+})
+
+test('Escape is handed to the foreground dialog by preventing the host modal layer', () => {
+  // The host's useModalLayer listens on document bubble and stands down only
+  // when defaultPrevented is set. A bare `return` in this plugin's capture
+  // handler leaves the drawer closing even when a foreground dialog owns Escape.
+  const chrome = readFileSync(new URL('../src/client/effects/phone-chrome.ts', import.meta.url), 'utf8')
+  assert.match(
+    chrome,
+    /if \(findBlockingModal\(\) !== null\) \{\s*event\.preventDefault\(\)\s*return\s*\}/,
+    'the drawer Escape must preventDefault when a foreground dialog owns Escape',
   )
 })
 

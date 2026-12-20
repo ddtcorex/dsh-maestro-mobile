@@ -391,7 +391,13 @@ export function installOverlayInteractions(ctx: ClientContext): void {
       // The host drawer owns its own Escape while it is open; its dialog marker is what
       // says so, and acting again would toggle the drawer straight back open.
       if (document.querySelector(SHELL_DRAWER_DIALOG_SELECTOR) !== null) return
-      if (findBlockingModal() !== null) return
+      // A foreground dialog owns Escape. preventDefault is load-bearing: the host's
+      // useModalLayer listens on document bubble and closes the drawer unless it sees
+      // defaultPrevented, so a bare return here would still close both surfaces.
+      if (findBlockingModal() !== null) {
+        event.preventDefault()
+        return
+      }
       const frame = getFrame()
       if (frame === null || frame.hasAttribute('data-sidebar-collapsed')) return
       ctx.layout.toggleSidebar()
