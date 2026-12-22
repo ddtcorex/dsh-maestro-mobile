@@ -4,7 +4,7 @@
 // overlaps and scroll ports at 390x844 touch, and screenshots baseline +
 // expanded + footer-bottom states.
 //
-// Env: DSH_PROBE_SESSION_ID (required), DSH_PROBE_URL (default :3082/?token=…; native sign-in required),
+// Env: DSH_PROBE_SESSION_ID (required; the full session-<uuid> id), DSH_PROBE_URL (default :3082/?token=…; native sign-in required),
 // DSH_PROBE_CHROME (default /opt/google/chrome/chrome),
 // DSH_PROBE_TIMEOUT_MS (default 180000), DSH_PROBE_OUT (default
 // /tmp/dsh-cdp-probe/ask-audit).
@@ -55,7 +55,7 @@ const GEOMETRY_SNIPPET = `(() => {
   const q = (sel, root) => (root || document).querySelector(sel)
   const card = q('[data-question-key] [class*="_card"]')
   if (!card) return { absent: true }
-  const frame = q('[data-question-key] [class*="_frame"]')
+  const frame = q('[data-question-key][class*="_frame"]')
   const header = q('[data-question-key] [class*="_card"] > header')
   const eyebrow = q('[data-question-key] [class*="_eyebrow"]')
   const title = q('[data-question-key] [class*="_title"]')
@@ -168,7 +168,9 @@ async function main() {
     log('mobile frame armed at 390x844 touch')
 
     log('waiting for a pending ask_user_question card (created by the live ask while this probe runs)')
-    await waitFor('ask card', timeoutMs, () => evaluate(`!!document.querySelector('[data-question-key] [class*=\"_footer\"]')`))
+    await waitFor('ask card', timeoutMs, () => evaluate(`!!document.querySelector('[data-question-key] [class*=\"_footer\"]')`)).catch(() => {
+      throw new Error('no pending ask_user_question card appeared; start a live ask in this session while the probe runs')
+    })
     await sleep(700)
     log('card is live; capturing')
 

@@ -88,7 +88,7 @@ Additional live checks when relevant (requires running DSH Web on :3080):
 
 ```bash
 # CDP smoke probe (phone/tablet/desktop geometries)
-DSH_PROBE_SESSION_ID=<id> pnpm smoke:cdp
+DSH_PROBE_SESSION_ID=session-<uuid> pnpm smoke:cdp
 ```
 
 Visual validation (live DSH Web, not just curl/grep) — check both sides of 1024px:
