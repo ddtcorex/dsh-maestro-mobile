@@ -9,7 +9,7 @@
 //   1. the model catalog menu keeps the host width (>= 200px);
 //   2. the effort grade shell is shrink-wrapped (<= 160px, min-width 0).
 //
-// Env: DSH_PROBE_URL (default http://127.0.0.1:3080/),
+// Env: DSH_PROBE_URL (default http://127.0.0.1:3082/?token=…; the local server requires the launch-token sign-in),
 //      DSH_PROBE_SESSION_ID (required), DSH_PROBE_CHROME (default chromium),
 //      DSH_PROBE_TIMEOUT_MS (default 30000).
 // Exits 0 only when every check passes.
@@ -19,7 +19,7 @@ import net from 'node:net'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const DEFAULT_URL = 'http://127.0.0.1:3080/'
+const DEFAULT_URL = 'http://127.0.0.1:3082/'
 const DEFAULT_TIMEOUT_MS = 30_000
 
 const results = []

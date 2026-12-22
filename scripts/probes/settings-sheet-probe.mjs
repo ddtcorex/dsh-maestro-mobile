@@ -19,30 +19,26 @@
 //      wrapped grid — the geometry the sheet exists to produce;
 //   4. the close ✕ is hit-testable at its own centre (nothing paints over it).
 //
-// Env: DSH_PROBE_URL (default http://127.0.0.1:3080/),
+// Env: DSH_PROBE_URL (default http://127.0.0.1:3082/; the local server
+//        requires DSH native sign-in, so pass the launch-token link
+//        http://127.0.0.1:3082/?token=… — newest token= in ~/.dsh/dsh-web.log),
 //      DSH_PROBE_SESSION_ID (required — the session the page selects),
-//      DSH_PROBE_PIN (optional; when unset the probe reads
-//        ~/.dsh/dsh-maestro-remote/pin, because the canonical :3080 serves the
-//        Maestro PIN login page and an unauthenticated probe would measure the
-//        login screen instead of the app),
 //      DSH_PROBE_CHROME (default /opt/google/chrome/chrome; the bare
 //        `chromium` may be a snap stub that never launches — see
 //        docs/maintenance/pitfalls.md), DSH_PROBE_TIMEOUT_MS (default 30000).
 // Exits 0 only when every required check passes.
 import { spawn } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import net from 'node:net'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const DEFAULT_URL = 'http://127.0.0.1:3080/'
+const DEFAULT_URL = 'http://127.0.0.1:3082/'
 const DEFAULT_TIMEOUT_MS = 30_000
 const FRAME_SELECTOR = '[data-mobile-nav="frame"]'
 const MOBILE_STYLE_SELECTOR = 'style[data-plugin="@ddtcorex/dsh-maestro-mobile"]'
 const OVERLAY_SELECTOR = '[class*="_overlay"]:has([class*="_navList"])'
 const PANEL_SELECTOR = '[class*="_panel"]:has([class*="_navList"])'
-/** The PIN file the Maestro proxy writes (see docs/upstream/upgrade-runbook.md). */
-const PIN_FILE = join(homedir(), '.dsh', 'dsh-maestro-remote', 'pin')
 
 const results = []
 const report = (status, name, detail = '') => {
@@ -68,7 +64,6 @@ function readConfig(env = process.env) {
   return {
     url: parsedUrl,
     sessionId,
-    pin: env.DSH_PROBE_PIN?.trim() || null,
     chromePath: env.DSH_PROBE_CHROME || '/opt/google/chrome/chrome',
     timeoutMs,
   }
@@ -122,32 +117,6 @@ function createCdpClient(ws) {
   return { send, evaluate, close: () => { try { ws.close() } catch { /* best effort */ } } }
 }
 
-/**
- * Ask the Maestro proxy for a session cookie, when it gates on a PIN.
- *
- * A loopback-trusted listener (`loopbackTrusted`) deliberately answers 302
- * WITHOUT a set-cookie header — "nothing to authenticate on a locally trusted
- * listener" — so a missing cookie here is the expected local outcome, not a
- * failure. The distinction matters: treating it as a failure makes the probe
- * unusable on the very host it is meant to run against.
- * @returns 'cookie' with the pair, 'not-needed' for a trusted listener, 'failed'.
- */
-async function mintPinCookie(url, pin) {
-  const response = await fetch(new URL('/maestro-login', url), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ pin }),
-    redirect: 'manual',
-  })
-  const cookies = response.headers.getSetCookie?.() ?? []
-  const cookie = cookies.map((entry) => entry.split(';')[0]).find((entry) => entry.startsWith('maestro_pin='))
-  if (cookie !== undefined) return { outcome: 'cookie', cookie }
-  // A 3xx without a cookie is the trusted-listener path; 200 is the login page,
-  // i.e. the PIN was rejected.
-  if (response.status >= 300 && response.status < 400) return { outcome: 'not-needed' }
-  return { outcome: 'failed', status: response.status }
-}
-
 async function main() {
   const config = readConfig()
   const port = await allocatePort()
@@ -187,31 +156,6 @@ async function main() {
     })
     // (pointer: coarse) is what arms the mobile branch.
     await client.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
-
-    let pin = config.pin
-    if (pin === null) {
-      try {
-        pin = (await readFile(PIN_FILE, 'utf8')).trim()
-      } catch {
-        pin = null
-      }
-    }
-    if (pin !== null && pin !== '') {
-      const attempt = await mintPinCookie(config.url, pin)
-      if (attempt.outcome === 'failed') {
-        fail('sheet.pin-login', `POST /maestro-login answered ${attempt.status} — the PIN was rejected`)
-      } else if (attempt.outcome === 'not-needed') {
-        pass('sheet.pin-login', 'loopback-trusted listener, no cookie required')
-      } else {
-        const [name, value] = attempt.cookie.split('=')
-        await client.send('Network.setCookie', {
-          name, value, url: config.url.href, httpOnly: true, sameSite: 'Lax',
-        })
-        pass('sheet.pin-login', `cookie ${name} minted`)
-      }
-    } else {
-      skip('sheet.pin-login', 'no PIN configured (DSH_PROBE_PIN unset and no pin file)')
-    }
 
     await client.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `localStorage.setItem('dsh.sessions.current', ${JSON.stringify(JSON.stringify({ sessionId: config.sessionId }))})`,

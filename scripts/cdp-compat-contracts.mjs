@@ -16,7 +16,7 @@
 // lazy contract is reported as SKIP with the manual state that would reveal it,
 // because that markup only exists in some states.
 //
-// Env: DSH_PROBE_URL (default http://127.0.0.1:3080/),
+// Env: DSH_PROBE_URL (default http://127.0.0.1:3082/?token=…; the local server requires the launch-token sign-in),
 //      DSH_PROBE_SESSION_ID (required — the session the page selects),
 //      DSH_PROBE_CHROME (default chromium), DSH_PROBE_TIMEOUT_MS (default 30000),
 //      DSH_CONTRACTS (default docs/upstream/compat-contracts.json).
@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_CONTRACTS = resolve(HERE, '..', 'docs', 'upstream', 'compat-contracts.json')
-const DEFAULT_URL = 'http://127.0.0.1:3080/'
+const DEFAULT_URL = 'http://127.0.0.1:3082/'
 const DEFAULT_TIMEOUT_MS = 30_000
 
 function allocatePort() {

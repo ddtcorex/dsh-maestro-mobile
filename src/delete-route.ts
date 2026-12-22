@@ -2,10 +2,10 @@
  * Request gate and body parsing for the session-delete route.
  *
  * Authorization model, decided explicitly because this endpoint destroys data:
- * the route inherits the deployment's existing gates — the Maestro PIN proxy in
- * front of :3080/:3081 (its cookie is `HttpOnly; SameSite=Lax`, so a cross-site
- * POST cannot carry it) and the loopback bind plus launch-token fence on the
- * raw :3082. On top of that it adds its own defence in depth:
+ * the route inherits the deployment's existing gate — DSH native remote access
+ * on the :3082 webserver (its cookie is `HttpOnly; SameSite=Lax`, so a
+ * cross-site POST cannot carry it). On top of that it adds its own defence in
+ * depth:
  *
  * - POST only;
  * - reject `Sec-Fetch-Site: cross-site`;

@@ -24,27 +24,25 @@
 // "reparenting is safe". Extend the scenario when a session with a live turn
 // is available.
 //
-// Env: DSH_PROBE_URL (default http://127.0.0.1:3080/),
+// Env: DSH_PROBE_URL (default http://127.0.0.1:3082/; the local server
+//        requires DSH native sign-in, so pass the launch-token link
+//        http://127.0.0.1:3082/?token=… — newest token= in ~/.dsh/dsh-web.log),
 //      DSH_PROBE_SESSION_ID (required — the session the page selects),
-//      DSH_PROBE_PIN (optional; when unset the probe reads
-//        ~/.dsh/dsh-maestro-remote/pin; a loopback-trusted listener answers 302
-//        with no cookie, which is the expected local outcome),
 //      DSH_PROBE_CHROME (default /opt/google/chrome/chrome; the bare
 //        `chromium` may be a snap stub — see docs/maintenance/pitfalls.md),
 //      DSH_PROBE_TIMEOUT_MS (default 30000).
 // Exits 0 only when every required check passes.
 import { spawn } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import net from 'node:net'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const DEFAULT_URL = 'http://127.0.0.1:3080/'
+const DEFAULT_URL = 'http://127.0.0.1:3082/'
 const DEFAULT_TIMEOUT_MS = 30_000
 const FRAME_SELECTOR = '[data-mobile-nav="frame"]'
 const MOBILE_STYLE_SELECTOR = 'style[data-plugin="@ddtcorex/dsh-maestro-mobile"]'
 const PANEL_SELECTOR = '[class*="_panel"]:has([class*="_navList"])'
-const PIN_FILE = join(homedir(), '.dsh', 'dsh-maestro-remote', 'pin')
 
 const results = []
 const report = (status, name, detail = '') => {
@@ -70,7 +68,6 @@ function readConfig(env = process.env) {
   return {
     url: parsedUrl,
     sessionId,
-    pin: env.DSH_PROBE_PIN?.trim() || null,
     chromePath: env.DSH_PROBE_CHROME || '/opt/google/chrome/chrome',
     timeoutMs,
   }
@@ -128,25 +125,6 @@ function createCdpClient(ws) {
   }
   api.close = () => { try { ws.close() } catch { /* best effort */ } }
   return api
-}
-
-/**
- * Ask the Maestro proxy for a session cookie when it gates on a PIN.
- * @returns the outcome: a cookie pair, 'not-needed' for a loopback-trusted
- * listener (which answers 302 without a cookie), or 'failed'.
- */
-async function mintPinCookie(url, pin) {
-  const response = await fetch(new URL('/maestro-login', url), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ pin }),
-    redirect: 'manual',
-  })
-  const cookies = response.headers.getSetCookie?.() ?? []
-  const cookie = cookies.map((entry) => entry.split(';')[0]).find((entry) => entry.startsWith('maestro_pin='))
-  if (cookie !== undefined) return { outcome: 'cookie', cookie }
-  if (response.status >= 300 && response.status < 400) return { outcome: 'not-needed' }
-  return { outcome: 'failed', status: response.status }
 }
 
 /** What a reparent leak would look like in the live DOM. */
@@ -208,29 +186,6 @@ async function main() {
       if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
         errors.push(message.params.args.map((arg) => arg.value ?? arg.description ?? '').join(' '))
       }
-    }
-
-    let pin = config.pin
-    if (pin === null) {
-      try {
-        pin = (await readFile(PIN_FILE, 'utf8')).trim()
-      } catch {
-        pin = null
-      }
-    }
-    if (pin !== null && pin !== '') {
-      const attempt = await mintPinCookie(config.url, pin)
-      if (attempt.outcome === 'failed') {
-        fail('reparent.pin-login', `POST /maestro-login answered ${attempt.status} — the PIN was rejected`)
-      } else if (attempt.outcome === 'not-needed') {
-        pass('reparent.pin-login', 'loopback-trusted listener, no cookie required')
-      } else {
-        const [name, value] = attempt.cookie.split('=')
-        await client.send('Network.setCookie', { name, value, url: config.url.href, httpOnly: true, sameSite: 'Lax' })
-        pass('reparent.pin-login', `cookie ${name} minted`)
-      }
-    } else {
-      skip('reparent.pin-login', 'no PIN configured')
     }
 
     await client.send('Page.addScriptToEvaluateOnNewDocument', {

@@ -36,7 +36,7 @@ wrong, how it presented, and the rule that prevents it.
 
 **Injection happens on the next animation frame.** The session-row menu is a React portal; the plugin appends its item in an rAF after the portal mounts. A probe that snapshots the menu immediately reads `injected=0`. Wait for the marker, not for the menu.
 
-**`POST /maestro-login` answers 302 with NO cookie from this machine.** `handleLogin` short-circuits a loopback-trusted listener — "nothing to authenticate on a locally trusted listener" (`dsh-maestro-remote/src/host/remote-proxy.ts`) — so `:3080` serves the app to loopback without a `maestro_pin`. A probe that treats a missing cookie as an auth failure fails on the very host it exists to test. Treat 3xx-without-cookie as the trusted path; 200 is a rejected PIN.
+**A bare `:3082` probe URL answers 401.** The DSH native remote-access fence requires the launch token, so pass `DSH_PROBE_URL=http://127.0.0.1:3082/?token=<launch-token>` (newest `token=` in `~/.dsh/dsh-web.log` or the Telegram link). On that navigation the token URL is redirected to the bare origin once the cookie is minted, so compare origins, not the literal URL.
 
 **`CSSStyleRule` carries its own `cssRules` in current Chrome (CSS nesting), so a walk that recurses on "has cssRules" finds nothing.** Recording only the leaves visits each style rule's empty nested list and reports zero rules — which looks exactly like "the browser dropped the selector" and sends you chasing a selector bug that does not exist. Record `selectorText` first, then recurse into `cssRules` when it is non-empty.
 

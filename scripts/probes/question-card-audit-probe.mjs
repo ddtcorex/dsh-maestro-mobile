@@ -4,44 +4,25 @@
 // overlaps and scroll ports at 390x844 touch, and screenshots baseline +
 // expanded + footer-bottom states.
 //
-// Env: DSH_PROBE_SESSION_ID (required), DSH_PROBE_URL (default :3080),
+// Env: DSH_PROBE_SESSION_ID (required), DSH_PROBE_URL (default :3082/?token=…; native sign-in required),
 // DSH_PROBE_CHROME (default /opt/google/chrome/chrome),
 // DSH_PROBE_TIMEOUT_MS (default 180000), DSH_PROBE_OUT (default
 // /tmp/dsh-cdp-probe/ask-audit).
 import { spawn } from 'node:child_process'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
-import { readFile } from 'node:fs/promises'
 import net from 'node:net'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 const outDir = process.env.DSH_PROBE_OUT || '/tmp/dsh-cdp-probe/ask-audit'
 const sessionId = process.env.DSH_PROBE_SESSION_ID?.trim()
 if (!sessionId) throw new Error('DSH_PROBE_SESSION_ID is required')
-const url = new URL(process.env.DSH_PROBE_URL || 'http://127.0.0.1:3080/')
+const url = new URL(process.env.DSH_PROBE_URL || 'http://127.0.0.1:3082/')
 const chromePath = process.env.DSH_PROBE_CHROME || '/opt/google/chrome/chrome'
 const timeoutMs = Number(process.env.DSH_PROBE_TIMEOUT_MS || 180_000)
-const PIN_FILE = join(homedir(), '.dsh', 'dsh-maestro-remote', 'pin')
 
 const log = (msg) => console.log(`[ask-audit] ${msg}`)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-let cookieMinted = ''
-try { cookieMinted = (await readFile(PIN_FILE, 'utf8')).trim() } catch { /* no pin */ }
-
-async function mintPinCookie() {
-  const res = await fetch(new URL('/maestro-login', url), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ pin: cookieMinted }),
-    redirect: 'manual',
-  })
-  const cookies = res.headers.getSetCookie?.() ?? []
-  const cookie = cookies.map((e) => e.split(';')[0]).find((e) => e.startsWith('maestro_pin='))
-  if (cookie !== undefined) return cookie
-  return null
-}
-
 async function waitFor(label, ms, probe) {
   const end = Date.now() + ms
   while (Date.now() < end) {
@@ -176,15 +157,6 @@ async function main() {
     await send('Network.enable')
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true, hasTouch: true })
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
-
-    if (cookieMinted) {
-      const cookie = await mintPinCookie()
-      if (cookie) {
-        const [name, value] = cookie.split('=')
-        await send('Network.setCookie', { name, value, url: url.href, httpOnly: true, sameSite: 'Lax' })
-        log('pin cookie minted')
-      } else log('pin cookie NOT minted; continuing in case the listener trusts loopback')
-    } else log('no pin file; hoping the listener trusts loopback')
 
     await send('Page.addScriptToEvaluateOnNewDocument', {
       source: `localStorage.setItem('dsh.sessions.current', ${JSON.stringify(JSON.stringify({ sessionId }))})`,

@@ -69,7 +69,7 @@ After source / layout changes, verify in a real browser at both sides of the bre
 
 For phone debugging, add `?dsh-maestro-mobile-debug=1` to show live viewport / frame / floating-panel / JS-error state.
 
-Optional CDP probe: `DSH_PROBE_SESSION_ID=<id> pnpm smoke:cdp` (env `DSH_PROBE_URL`, `DSH_PROBE_CHROME`), against a local DSH Web at `127.0.0.1:3080`.
+Optional CDP probe: `DSH_PROBE_SESSION_ID=<id> pnpm smoke:cdp` (env `DSH_PROBE_URL`, `DSH_PROBE_CHROME`), against the live DSH Web. The local server requires native sign-in, so set `DSH_PROBE_URL` to the launch-token link (default `http://127.0.0.1:3082/?token=…`; newest `token=` in `~/.dsh/dsh-web.log`).
 
 ## Security
 

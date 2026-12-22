@@ -1,5 +1,5 @@
 // CDP regression probe for dsh-maestro-mobile.
-// Inputs (environment): DSH_PROBE_URL (default http://127.0.0.1:3080/),
+// Inputs (environment): DSH_PROBE_URL (default http://127.0.0.1:3082/?token=…; the local server requires the launch-token sign-in),
 // DSH_PROBE_SESSION_ID (required), DSH_PROBE_CHROME (default chromium),
 // DSH_PROBE_TIMEOUT_MS (default 30000),
 // DSH_PROBE_MARKET (0 or 1, default 0) - run the settings > marketplace
@@ -13,7 +13,7 @@ import net from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const DEFAULT_URL = 'http://127.0.0.1:3080/';
+const DEFAULT_URL = 'http://127.0.0.1:3082/';
 const DEFAULT_TIMEOUT_MS = 30_000;
 const CHROME_GRACE_MS = 5_000;
 const MOBILE_STYLE_SELECTOR = 'style[data-plugin="@ddtcorex/dsh-maestro-mobile"]';
