@@ -26,7 +26,7 @@ pnpm build
 Additional checks (when relevant):
 
 ```bash
-DSH_PROBE_SESSION_ID=<id> pnpm smoke:cdp
+DSH_PROBE_SESSION_ID=session-<uuid> pnpm smoke:cdp
 pnpm --dir ../../maestro-workspace -r verify
 ```
 

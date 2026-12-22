@@ -55,10 +55,12 @@ pnpm build          # tsc host + client && node scripts/build-client.mjs -> lib/
 Optional CDP regression probe (requires a live DSH Web; the local server is behind DSH native remote access, so pass the current launch-token link — the bare `:3082` answers 401):
 
 ```sh
-DSH_PROBE_SESSION_ID=<id> \
+DSH_PROBE_SESSION_ID=session-<uuid> \
 DSH_PROBE_URL="http://127.0.0.1:3082/?$(grep -o 'token=[A-Za-z0-9._-]*' ~/.dsh/dsh-web.log | tail -1)" \
 pnpm smoke:cdp
 ```
+
+`DSH_PROBE_SESSION_ID` is the full session id (`session-<uuid>`), not the bare uuid.
 
 ## Architecture
 
