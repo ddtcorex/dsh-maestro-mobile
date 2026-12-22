@@ -41,4 +41,4 @@ Fixes #
 - [ ] Followed the 3-phase workflow (brainstorm, plan, TDD execution) where applicable
 - [ ] `pnpm verify` / `pnpm test` / `pnpm build` are green
 - [ ] `private: false` still set in `package.json` (public package — never `private: true`)
-- [ ] No private words (example-project, host paths) — `node ../../scripts/check-public-blacklist.mjs` is ✅ 0 hits at meta root
+- [ ] No private words (example-project, host paths); the public-word gate passes
