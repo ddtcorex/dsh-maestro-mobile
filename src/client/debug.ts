@@ -65,7 +65,7 @@ function describeNode(node: unknown): string {
 export function installDebugBadge(ctx: ClientContext): void {
   ctx.effect(() => {
     const query = new URLSearchParams(location.search)
-    // Remember the flag for the rest of the tab: a PIN/token redirect may drop
+    // Remember the flag for the rest of the tab: a launch-token redirect may drop
     // the query string on the way back to the bare origin.
     const queryFlag = query.has('dsh-maestro-mobile-debug')
     let armed = queryFlag

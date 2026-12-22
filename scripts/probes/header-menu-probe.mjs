@@ -11,7 +11,7 @@
 // button and every entry inside it are painted and hit-testable, which is the
 // half a source-text assertion cannot see.
 //
-// Env: DSH_PROBE_URL (default http://127.0.0.1:3080/),
+// Env: DSH_PROBE_URL (default http://127.0.0.1:3082/?token=…; the local server requires the launch-token sign-in),
 //      DSH_PROBE_SESSION_ID (required: a session to open, any real one),
 //      DSH_PROBE_CHROME (default chromium; the snap stub never launches, pass
 //        the real binary), DSH_PROBE_TIMEOUT_MS (default 30000).
@@ -22,7 +22,7 @@ import net from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const DEFAULT_URL = 'http://127.0.0.1:3080/'
+const DEFAULT_URL = 'http://127.0.0.1:3082/'
 const DEFAULT_TIMEOUT_MS = 30_000
 const FRAME_SELECTOR = '[data-mobile-nav="frame"]'
 const MOBILE_STYLE_SELECTOR = 'style[data-plugin="@ddtcorex/dsh-maestro-mobile"]'

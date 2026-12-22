@@ -159,10 +159,10 @@ The delete route is destructive; validate it in this order:
    `409 session-busy` and its log is left untouched. Confirm the directory under
    the persistence root is gone afterwards.
 
-3. **Deployment check** — the route must stay behind the Maestro PIN proxy on
-   `:3080`/`:3081` and the loopback bind on `:3082`; no path may be exempted
-   from the PIN gate for it. Re-read the guard in `src/delete-route.ts` if the
-   proxy's auth model changes.
+3. **Deployment check** — the route must stay behind the host's native
+   remote-access fence on the `:3082` webserver; no path may be exempted from
+   it. Re-read `admitRequest()` in `src/delete-route.ts` if the auth model
+   changes.
 
 ## 5. Manual pass (the parts a probe cannot see)
 

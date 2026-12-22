@@ -6,7 +6,7 @@
 //   - a live text selection (a textarea's own selectionStart/End),
 //   - a two-finger pinch (no drawer, and no prevented touchmove).
 //
-// Env: DSH_PROBE_URL (default http://127.0.0.1:3080/),
+// Env: DSH_PROBE_URL (default http://127.0.0.1:3082/?token=…; the local server requires the launch-token sign-in),
 //      DSH_PROBE_SESSION_ID (required), DSH_PROBE_CHROME (default chromium),
 //      DSH_PROBE_TIMEOUT_MS (default 30000).
 // Exits 0 only when every scenario passes.
@@ -16,7 +16,7 @@ import net from 'node:net'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const DEFAULT_URL = 'http://127.0.0.1:3080/'
+const DEFAULT_URL = 'http://127.0.0.1:3082/'
 const DEFAULT_TIMEOUT_MS = 30_000
 const CHROME_GRACE_MS = 5_000
 /** Post-hydration settle before the first stroke. The host's own layout

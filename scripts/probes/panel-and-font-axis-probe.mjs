@@ -12,7 +12,7 @@
 //     real message prose changes. A grep for the variable would not prove the
 //     setting reaches the text; only the computed value does.
 //
-// Env: DSH_PROBE_URL (default http://127.0.0.1:3080/),
+// Env: DSH_PROBE_URL (default http://127.0.0.1:3082/?token=…; the local server requires the launch-token sign-in),
 //      DSH_PROBE_SESSION_ID (required), DSH_PROBE_CHROME (default /opt/google/chrome/chrome),
 //      DSH_PROBE_TIMEOUT_MS (default 30000).
 // Exits 0 only when every check passes.
@@ -22,7 +22,7 @@ import net from 'node:net'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const DEFAULT_URL = 'http://127.0.0.1:3080/'
+const DEFAULT_URL = 'http://127.0.0.1:3082/'
 const DEFAULT_CHROME = '/opt/google/chrome/chrome'
 const DEFAULT_TIMEOUT_MS = 30_000
 const FRAME_SELECTOR = '[data-mobile-nav="frame"]'

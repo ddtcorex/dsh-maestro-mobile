@@ -18,7 +18,7 @@ test('only POST is accepted', () => {
 })
 
 test('a cross-site request is refused even with a valid session', () => {
-  // The deployment's PIN gate is a SameSite=Lax cookie, so a cross-site POST
+  // DSH native remote access is a SameSite=Lax cookie, so a cross-site POST
   // cannot carry it — but Origin / Sec-Fetch-Site are checked as defence in
   // depth, because this endpoint destroys data.
   assert.equal(isTrustedDeleteRequest({ method: 'POST', secFetchSite: 'cross-site' }), false)

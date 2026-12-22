@@ -52,10 +52,12 @@ pnpm build          # tsc host + client && node scripts/build-client.mjs -> lib/
 
 `pnpm build` is the required gate after any source change; `lib/` is gitignored build output, so a change is incomplete until the build refreshes it locally.
 
-Optional CDP regression probe (requires a live DSH Web on `:3080`, PIN cookie; to probe the raw server instead, set `DSH_PROBE_URL=http://127.0.0.1:3082/?token=<launch-token>` as in `docs/upstream/upgrade-runbook.md` §2):
+Optional CDP regression probe (requires a live DSH Web; the local server is behind DSH native remote access, so pass the current launch-token link — the bare `:3082` answers 401):
 
 ```sh
-DSH_PROBE_SESSION_ID=<id> pnpm smoke:cdp
+DSH_PROBE_SESSION_ID=<id> \
+DSH_PROBE_URL="http://127.0.0.1:3082/?$(grep -o 'token=[A-Za-z0-9._-]*' ~/.dsh/dsh-web.log | tail -1)" \
+pnpm smoke:cdp
 ```
 
 ## Architecture
