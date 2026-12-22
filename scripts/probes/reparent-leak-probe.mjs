@@ -127,6 +127,18 @@ function createCdpClient(ws) {
   return api
 }
 
+/** What a reparent leak would look like in the live DOM. */
+const SNAPSHOT = `(() => {
+  const strips = [...document.querySelectorAll('[data-mobile-nav="stats"]')];
+  return {
+    strips: strips.length,
+    stripsAlive: strips.filter((strip) => strip.isConnected).length,
+    stripsInStack: strips.filter((strip) => strip.closest('[class*="_composerStack"]') !== null).length,
+    orphanHeaders: document.querySelectorAll('[class*="_nav"] > [class*="_header"]:not([class*="_headerActions"])').length,
+    dialogs: document.querySelectorAll('[aria-modal="true"]').length,
+  };
+})()`
+
 async function main() {
   const config = readConfig()
   const port = await allocatePort()
