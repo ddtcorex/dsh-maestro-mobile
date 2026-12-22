@@ -206,18 +206,28 @@ async function main() {
     // Open Settings and close it again: the dialog's header is the node
     // `settings-toolbar-reparent` moves into the nav, and closing unmounts the
     // whole subtree React owns.
+    // Settings lives in the Account menu since DSH 0.2.1; the drawer only
+    // holds Plugins, Automation tasks and that menu.
     await client.evaluate(`document.querySelector('button[aria-label="Open sidebar"]')?.click()`)
     await sleep(500)
-    const openedSettings = await client.evaluate(`(() => {
-      const matches = (value) => /^(settings|cài đặt|设置)$/i.test(value.trim());
-      const target = [...document.querySelectorAll('button, [role="menuitem"], a')]
-        .find((element) => matches(element.getAttribute('aria-label') ?? '') || matches(element.textContent ?? ''));
-      if (target === undefined) return false;
-      target.click();
-      return true;
-    })()`)
+    await client.evaluate(`[...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Account menu')?.click()`)
+    await sleep(500)
+    const openedSettings = await waitFor('Settings', config.timeoutMs, async () => {
+      try {
+        return await client.evaluate(`(() => {
+          const matches = (value) => /^(settings|cài đặt|设置)$/i.test(value.trim());
+          const target = [...document.querySelectorAll('button, [role="menuitem"], a')]
+            .find((element) => matches(element.getAttribute('aria-label') ?? '') || matches(element.textContent ?? ''));
+          if (target === undefined) return false;
+          target.click();
+          return true;
+        })()`)
+      } catch {
+        return false
+      }
+    }).then(() => true).catch(() => false)
     if (!openedSettings) {
-      fail('reparent.dialog-cycle', 'no Settings entry could be clicked from the drawer')
+      fail('reparent.dialog-cycle', 'no Settings entry could be clicked from the Account menu')
     } else {
       await waitFor('Settings panel', config.timeoutMs, async () => {
         try {
@@ -234,6 +244,10 @@ async function main() {
         return true;
       })()`)
       await sleep(900)
+      // The Settings sheet sits over the mobile navigation drawer, which stays
+      // open with its own aria-modal after the sheet closes.
+      await client.evaluate(`document.querySelector('[data-sidebar-mask]')?.click()`)
+      await sleep(600)
       const after = await client.evaluate(SNAPSHOT)
       if (!closed) fail('reparent.dialog-cycle', 'the Settings close button was not found')
       else if (after.dialogs !== 0) fail('reparent.dialog-cycle', `dialog still mounted: ${after.dialogs}`)
