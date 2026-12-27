@@ -2,7 +2,7 @@
 //
 // Verifies, on a real page with touch emulation, that the left-edge swipe
 // opens the drawer in the control case and yields to:
-//   - an open conversation overlay ([data-conversation-composer-overlay]),
+//   - an open trajectory view ([data-trajectory-scroll], the 0.3/0.4 marker),
 //   - a live text selection (a textarea's own selectionStart/End),
 //   - a two-finger pinch (no drawer, and no prevented touchmove).
 //
@@ -25,7 +25,7 @@ const CHROME_GRACE_MS = 5_000
  *  stroke just opened; the probe therefore starts on a settled app. */
 const BOOT_SETTLE_MS = 1_500
 const FRAME_SELECTOR = '[data-mobile-nav="frame"]'
-const OVERLAY_SELECTOR = '[data-conversation-composer-overlay]'
+const OVERLAY_SELECTOR = '[data-conversation-composer-overlay], [data-trajectory-scroll]'
 const MOBILE_STYLE_SELECTOR = 'style[data-plugin="@ddtcorex/dsh-maestro-mobile"]'
 
 const results = []
@@ -439,7 +439,7 @@ async function main() {
     await client.evaluate(`(() => {
       const host = document.createElement('div');
       host.id = 'probe-yield-host';
-      host.setAttribute('data-conversation-composer-overlay', '');
+      host.setAttribute('data-trajectory-scroll', '');
       host.style.cssText = 'position:fixed;left:0;top:300px;width:200px;height:200px;z-index:9999';
       document.body.appendChild(host);
       return true;

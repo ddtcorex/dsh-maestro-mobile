@@ -508,12 +508,14 @@ function modalOpen(): boolean {
 }
 
 /**
- * Marker the host sets on the root of an active conversation.view overlay
- * (the trajectory tab, a file viewer, any future third-party view). It is the
- * generic overlay flag shared by every view tab, deliberately read here rather
- * than any plugin-specific marker.
+ * Overlay roots that own horizontal panning while a conversation.view tab is
+ * open: 0.3 marked every overlay with `data-conversation-composer-overlay`,
+ * while 0.4 dropped that generic flag and keeps `data-trajectory-scroll` on
+ * the trajectory view. Shortcut: on 0.4 a third-party overlay view has no
+ * generic marker, so only the trajectory view is detected; upgrade when
+ * upstream restores a shared overlay marker.
  */
-export const OVERLAY_SELECTOR = '[data-conversation-composer-overlay]'
+export const OVERLAY_SELECTOR = '[data-conversation-composer-overlay], [data-trajectory-scroll]'
 
 /**
  * True when a full-screen takeover (taskboard / ssh) owns the frame, or any

@@ -39,11 +39,11 @@
     {
       "id": "conversation-overlay",
       "kind": "marker",
-      "needle": "[data-conversation-composer-overlay]",
-      "owner": "dsh-client-ui-conversation",
+      "needle": "[data-trajectory-scroll]",
+      "owner": "dsh-client-ui-trajectory",
       "lazy": true,
       "state": "open a conversation.view tab (trajectory)",
-      "note": "generic view-overlay flag: the swipe layer yields the left edge to it"
+      "note": "trajectory scroll root: the swipe layer yields the left edge to the trajectory view on 0.3 and 0.4"
     },
     {
       "id": "phase-root",
