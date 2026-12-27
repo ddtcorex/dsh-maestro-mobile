@@ -181,3 +181,19 @@ test('an open conversation overlay counts as a takeover', () => {
     false,
   )
 })
+
+test('a trajectory view without the 0.3 overlay marker counts as a takeover', () => {
+  const documentElement = { hasAttribute: () => false }
+  const trajectoryOnly = (selector: string) =>
+    selector.split(',').some(part => part.trim() === '[data-trajectory-scroll]') ? {} : null
+  assert.equal(
+    withDom({ document: { documentElement, querySelector: trajectoryOnly } }, () => takeoverActive()),
+    true,
+  )
+  const legacyOverlay = (selector: string) =>
+    selector.split(',').some(part => part.trim() === '[data-conversation-composer-overlay]') ? {} : null
+  assert.equal(
+    withDom({ document: { documentElement, querySelector: legacyOverlay } }, () => takeoverActive()),
+    true,
+  )
+})
