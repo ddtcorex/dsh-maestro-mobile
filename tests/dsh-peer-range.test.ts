@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import semver from 'semver'
 
 /**
- * Guards the DSH 0.3.x peer and engine contract.
+ * Guards the DSH 0.3.x and 0.4.x peer and engine contract.
  *
  * The host's row gate evaluates peers with `includePrerelease: true`
  * (`unmetRequirements` in dsh-app-boot), so assert under the SAME semantics
@@ -15,8 +15,8 @@ import semver from 'semver'
  * the peer check never sees, and cordis is a runtime peer the row gate never
  * reads.
  *
- * `DSH_HOST_VERSION` lets CI prove the same claim for another 0.3.x release
- * without editing the file.
+ * `DSH_HOST_VERSION` lets CI prove the same claim for another 0.3.x or 0.4.x
+ * release without editing the file.
  */
 const here = dirname(fileURLToPath(import.meta.url))
 const manifest = JSON.parse(readFileSync(resolve(here, '../package.json'), 'utf8')) as {
@@ -27,16 +27,16 @@ const manifest = JSON.parse(readFileSync(resolve(here, '../package.json'), 'utf8
 }
 
 /** The DSH release this checkout is verified against. */
-const HOST_RELEASE_UNDER_TEST = '0.3.0-rc.4'
+const HOST_RELEASE_UNDER_TEST = '0.4.0-rc.1'
 
 /** The cordis build the host ships (a runtime peer, not a dsh package). */
-const CORDIS_RELEASE_UNDER_TEST = '4.2.1'
+const CORDIS_RELEASE_UNDER_TEST = '4.3.0'
 
 const GATE_SEMANTICS = { includePrerelease: true } as const
 
 /** The range every `@deepseek-ai/dsh-*` peer must declare. */
-const DSH_PEER_RANGE = '>=0.3.0-0 <0.4.0-0'
-const CORDIS_PEER_RANGE = '~4.2.0'
+const DSH_PEER_RANGE = '>=0.3.0-0 <0.5.0-0'
+const CORDIS_PEER_RANGE = '~4.2.0 || ~4.3.0'
 const NODE_ENGINE = '^24.22.3 || >=26.13.1'
 
 function dshPeers(): Array<[string, string]> {
@@ -49,10 +49,10 @@ test('declares at least one dsh peer (sanity: the guard would be vacuous otherwi
   assert.ok(dshPeers().length > 0)
 })
 
-test('every dsh peer declares the 0.3.x range with a 0.4 ceiling', () => {
+test('every dsh peer declares the 0.3.x and 0.4.x range with a 0.5 ceiling', () => {
   for (const [name, range] of dshPeers()) {
     assert.equal(range, DSH_PEER_RANGE, name)
-    assert.match(range, /<\s*0\.4\.0-0/, `${name} must keep the 0.4 ceiling with the -0 suffix`)
+    assert.match(range, /<\s*0\.5\.0-0/, `${name} must keep the 0.5 ceiling with the -0 suffix`)
   }
 })
 
@@ -66,18 +66,22 @@ test('the range accepts the DSH release this plugin runs on', () => {
   }
 })
 
-test('the range accepts 0.3.x and refuses 0.2 and the next minor line', () => {
+test('the range accepts 0.3.x and 0.4.x and refuses 0.2 and the next minor line', () => {
   for (const [name, range] of dshPeers()) {
     assert.equal(semver.satisfies('0.3.0', range), true, `${name} must accept 0.3.0`)
     assert.equal(semver.satisfies('0.3.9', range), true, `${name} must accept 0.3.9`)
-    assert.equal(semver.satisfies('0.4.0', range), false, `${name} must refuse 0.4.0`)
-    assert.equal(semver.satisfies('0.4.0-alpha.1', range, GATE_SEMANTICS), false, `${name} must refuse 0.4.0`)
+    assert.equal(semver.satisfies('0.3.0-rc.5', range, GATE_SEMANTICS), true, `${name} must accept 0.3.0-rc.5`)
+    assert.equal(semver.satisfies('0.4.0-rc.1', range, GATE_SEMANTICS), true, `${name} must accept 0.4.0-rc.1`)
+    assert.equal(semver.satisfies('0.4.0', range), true, `${name} must accept 0.4.0`)
+    assert.equal(semver.satisfies('0.4.9', range), true, `${name} must accept 0.4.9`)
+    assert.equal(semver.satisfies('0.5.0', range), false, `${name} must refuse 0.5.0`)
+    assert.equal(semver.satisfies('0.5.0-alpha.1', range, GATE_SEMANTICS), false, `${name} must refuse 0.5.0-alpha.1`)
     assert.equal(semver.satisfies('0.2.2', range), false, `${name} must refuse 0.2.2`)
     assert.equal(semver.satisfies('0.2.3-alpha.4', range, GATE_SEMANTICS), false, `${name} must refuse 0.2.3-alpha.4`)
   }
 })
 
-test('the cordis peer declares ~4.2.0 and accepts the build the host ships', () => {
+test('the cordis peer declares ~4.2.0 || ~4.3.0 and accepts both host builds', () => {
   const range = manifest.peerDependencies?.['@deepseek-ai/cordis']
   assert.equal(range, CORDIS_PEER_RANGE)
   assert.equal(
@@ -85,11 +89,13 @@ test('the cordis peer declares ~4.2.0 and accepts the build the host ships', () 
     true,
     `cordis ${CORDIS_RELEASE_UNDER_TEST} must satisfy ${range}`,
   )
+  assert.equal(semver.satisfies('4.2.1', range), true, 'cordis 4.2.1 must remain accepted')
+  assert.equal(semver.satisfies('4.3.0', range), true, 'cordis 4.3.0 must be accepted')
   assert.equal(semver.satisfies('4.1.0', range), false, 'the previous cordis line is not claimed')
-  assert.equal(semver.satisfies('4.0.4', range), false, 'the pre-4.2 cordis build is not claimed')
+  assert.equal(semver.satisfies('4.4.0', range), false, 'the next cordis line is not claimed')
 })
 
-test('declares the DSH 0.3.x engines', () => {
+test('declares the DSH 0.3.x and 0.4.x engines', () => {
   assert.equal(manifest.engines?.dsh, DSH_PEER_RANGE)
   assert.equal(manifest.engines?.node, NODE_ENGINE)
 })
