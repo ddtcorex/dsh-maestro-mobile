@@ -12,6 +12,7 @@ All notable changes to this project are documented in this file. Format follows
 
 ### Fixed
 
+- Multi-line text inserted into the composer after typing with an input method keeps every line. Such text (Android long-press Paste, keyboard clipboard chips) arrives as `beforeinput` `insertText`, and the host editor kept only the first line; it is now handed to the host's own paste path. Ported from `mexiaosqwq/dsh-web-mobile`.
 - The system back key closes the top open layer (menu, dialog, drawer, plugin detail page, panel), one per press. With the drawer or Settings open it used to leave the app, and from a plugin detail page it left the whole panel.
 - Escape closes Settings and other host dialogs again. Since 2.0.1 the plugin withheld the key from every dialog; it now does so only for a dialog the host's own modal stack does not know.
 

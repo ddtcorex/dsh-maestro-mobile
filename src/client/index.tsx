@@ -14,6 +14,7 @@ import { installComposerKeyboardTouch } from './effects/composer-keyboard-touch.
 import { installComposerKeyboardLift } from './effects/composer-keyboard-lift.ts'
 import { installComposerPlusToggle } from './effects/composer-plus-toggle.ts'
 import { installComposerFocusRelease } from './effects/composer-focus-release.ts'
+import { installComposerMultilineInsert } from './effects/composer-multiline-insert.ts'
 import { installQuestionFullscreen } from './effects/question-fullscreen.ts'
 import { installSessionMenuDelete } from './effects/session-menu.ts'
 import { installSettingsTabsEdges } from './effects/settings-tabs-edges.ts'
@@ -129,6 +130,10 @@ export function apply(ctx: ClientContext): void {
   // while the keyboard is hidden - never during the tap, which is the blur that
   // bounced the composer row.
   installComposerFocusRelease(ctx)
+
+  // Multi-line text that arrives as an insertion (Android long-press Paste,
+  // keyboard clipboard chips) keeps only its first line once an IME has typed.
+  installComposerMultilineInsert(ctx)
 
   // Ask-card manual fullscreen + answer scroll-back (upstream v3.2.2 port):
   // the host card cap shrinks with the keyboard while the answer field is the
