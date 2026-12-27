@@ -10,6 +10,10 @@ All notable changes to this project are documented in this file. Format follows
 
 - Support DSH 0.4.x beside 0.3.x: `engines.dsh` and every `@deepseek-ai/dsh-*` peer are `>=0.3.0-0 <0.5.0-0`, the cordis peer is `~4.2.0 || ~4.3.0`, and devDependencies type-check against DSH 0.4.0-rc.1 and cordis 4.3.0.
 
+### Fixed
+
+- Multi-line text inserted into the composer after typing with an input method keeps every line. Such text (Android long-press Paste, keyboard clipboard chips) arrives as `beforeinput` `insertText`, and the host editor kept only the first line; it is now handed to the host's own paste path. Ported from `mexiaosqwq/dsh-web-mobile`.
+
 ## [2.0.1] - 2026-12-20
 
 ### Fixed
