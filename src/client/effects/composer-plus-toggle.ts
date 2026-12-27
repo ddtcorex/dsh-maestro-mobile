@@ -314,7 +314,7 @@ function dropEditorFocus(iosViewportPan: boolean, restingHeight: number): number
  * Escape on the editor; a no-op when nothing is open (`arbitrate` answers
  * 'pass'), so re-sending it is safe.
  */
-function escapeEditor(): void {
+export function escapeEditor(): void {
   const editor = document.querySelector(EDITOR_SELECTOR)
   if (!(editor instanceof HTMLElement)) return
   editor.dispatchEvent(

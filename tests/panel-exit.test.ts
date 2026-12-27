@@ -6,8 +6,6 @@ import {
   createPanelExit,
   isActivePanelRow,
   panelSelectorOf,
-  shouldArmBackEntry,
-  shouldReleaseBackEntry,
 } from '../src/client/effects/panel-exit.ts'
 
 /** Minimal element shape isActivePanelRow reads: closest + getAttribute. */
@@ -71,22 +69,6 @@ test('the panel selector calls selectPanel(null) with its own receiver', () => {
   assert.deepEqual(seen, ['face:null'])
 })
 
-test('the back entry is armed exactly once per panel visit', () => {
-  // open + not armed -> arm; already armed -> leave the entry alone.
-  assert.equal(shouldArmBackEntry(true, false), true)
-  assert.equal(shouldArmBackEntry(true, true), false)
-  // No panel -> never arm (the plugin must not touch history otherwise).
-  assert.equal(shouldArmBackEntry(false, false), false)
-  assert.equal(shouldArmBackEntry(false, true), false)
-})
-
-test('the back entry is released when the panel leaves by another route', () => {
-  assert.equal(shouldReleaseBackEntry(false, true), true)
-  assert.equal(shouldReleaseBackEntry(false, false), false)
-  assert.equal(shouldReleaseBackEntry(true, true), false)
-  assert.equal(shouldReleaseBackEntry(true, false), false)
-})
-
 test('a throwing host selectPanel still arms the exit fallback (v3.1.0)', () => {
   // dsh-web-mobile v3.1.0: selectPanel is host-implemented and may throw. It
   // runs after the exit state flips but before the fallback timer arms, so a
@@ -121,16 +103,16 @@ test('the client entry point installs the panel exit and its back task', () => {
   const entry = readFileSync(new URL('../src/client/index.tsx', import.meta.url), 'utf8')
   assert.match(entry, /createPanelExit\(ctx\.layout\)/)
   assert.match(entry, /installPanelRowExit\(ctx, panelExit\.exit\)/)
-  assert.match(entry, /addReconcilerTask\(panelExit\.task\)/)
+  assert.match(entry, /createBackLayersTask\(\{/)
 })
 
 test('the panel-exit face exposes only what a caller reads', () => {
   // Ported from mexiaosqwq/dsh-web-mobile v3.3.1 (b52b2cb): `supported` was on
   // the public face with no reader anywhere in the repo or its tests. The
-  // capability check itself stays inside ensure(); the face keeps the three
-  // members the shell actually wires (exit, panelOpen, task).
+  // capability check itself stays inside ensure(); the face keeps the
+  // members the shell actually wires (exit, panelViewOpen).
   const face = createPanelExit({ selectPanel: (): void => {} }) as unknown as Record<string, unknown>
-  assert.deepEqual(Object.keys(face).sort(), ['exit', 'panelOpen', 'task'])
+  assert.deepEqual(Object.keys(face).sort(), ['exit', 'panelViewOpen'])
   const inert = createPanelExit({}) as unknown as Record<string, unknown>
-  assert.deepEqual(Object.keys(inert).sort(), ['exit', 'panelOpen', 'task'])
+  assert.deepEqual(Object.keys(inert).sort(), ['exit', 'panelViewOpen'])
 })

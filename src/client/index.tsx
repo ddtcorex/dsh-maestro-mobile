@@ -4,6 +4,7 @@ import { ShellOverlay } from './components/ShellOverlay.tsx'
 import { MOBILE_CSS } from './styles/index.ts'
 
 import { installFrameController, installOverlayInteractions, installPhoneChrome, installReconciler, registerReconcileTasks, installIosZoomGuard, addReconcilerTask } from './effects/phone-chrome.ts'
+import { createBackLayersTask } from './effects/back-layers.ts'
 import { createPanelExit, installPanelRowExit } from './effects/panel-exit.ts'
 import { mountPluginStylesheet } from './effects/plugin-stylesheet.ts'
 import { installSelectionScope } from './effects/selection-scope.ts'
@@ -71,11 +72,16 @@ export function apply(ctx: ClientContext): void {
   }, 'dsh-maestro-mobile: reconciler infrastructure')
 
   // Sidebar panel exit: a panel REPLACES the conversation and the host ships no
-  // way back, so one shared exit action serves the system back key (a
-  // reconciler task), a re-tap of the already-selected panel row, and the FAB's
-  // exit-panel face. Registered after the reconciler so its task is active.
+  // way back, so one shared exit action serves the system back key, a re-tap of
+  // the already-selected panel row, and the FAB's exit-panel face.
   const panelExit = createPanelExit(ctx.layout)
-  ctx.effect(() => addReconcilerTask(panelExit.task), 'dsh-maestro-mobile: panel back exit')
+  // System back key: closes the top open layer, one per press. Registered after
+  // the reconciler so its task is active.
+  ctx.effect(() => addReconcilerTask(createBackLayersTask({
+    panelOpen: panelExit.panelViewOpen,
+    exitPanel: panelExit.exit,
+    toggleSidebar: () => ctx.layout.toggleSidebar(),
+  })), 'dsh-maestro-mobile: system back closes layers')
   installPanelRowExit(ctx, panelExit.exit)
 
 

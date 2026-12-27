@@ -3,7 +3,7 @@ import { createReconcilerCore, mutationDirtyKey } from '../core/reconciler-core.
 import type { ReconcilerTask } from '../core/reconciler-core.ts'
 import { createStatsLineTask } from './stats-line.ts'
 import { createSettingsToolbarTask } from './settings-toolbar-reparent.ts'
-import { findBlockingModal, SHELL_DRAWER_DIALOG_SELECTOR } from './modal-scope.ts'
+import { findBlockingModal, isOutsideHostModalStack, SHELL_DRAWER_DIALOG_SELECTOR } from './modal-scope.ts'
 
 /** Same width bound as the shell's SIDEBAR_AUTO_COLLAPSE (viewport < 1024),
  *  ANDed with a touch-primary pointer guard. Width alone cannot tell a phone
@@ -388,11 +388,10 @@ export function installOverlayInteractions(ctx: ClientContext): void {
   installMobileEffect(ctx, 'dsh-maestro-mobile: drawer close (Escape)', () => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
-      // A foreground dialog owns Escape before the drawer does. preventDefault is
-      // load-bearing: the host's useModalLayer listens on document bubble and closes
-      // the drawer unless it sees defaultPrevented, so a bare return closes both.
-      if (findBlockingModal() !== null) {
-        event.preventDefault()
+      // A foreground dialog owns Escape before the drawer does.
+      const dialog = findBlockingModal()
+      if (dialog !== null) {
+        if (isOutsideHostModalStack(dialog)) event.preventDefault()
         return
       }
       // With no foreground dialog the host drawer owns its own Escape; its dialog

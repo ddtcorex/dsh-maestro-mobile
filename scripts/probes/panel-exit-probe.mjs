@@ -7,7 +7,7 @@
 // behind:
 //   1. the FAB flips to the "back to conversation" face while a panel is open,
 //      and it does not sit on top of any control the panel page renders;
-//   2. the system back key (popstate) returns to the conversation;
+//   2. the system back key returns to the conversation;
 //   3. re-tapping the already-selected panel row returns to the conversation;
 //   4. no stray history entry is left behind by either programmatic exit.
 //
@@ -46,7 +46,7 @@ function allocatePort() {
   })
 }
 
-const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep(ms)))
+const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
 
 async function waitFor(label, timeoutMs, probe) {
   const deadline = Date.now() + timeoutMs
@@ -125,7 +125,7 @@ const PANEL_STATE = `(() => {
     collisions,
     sample,
     conversation: document.querySelector('[data-phase="active"]') !== null,
-    panelEntry: (history.state && history.state.mobilePanelExit === true) || false,
+    panelEntry: ((history.state && history.state.mobileBackDepth) || 0) > 0,
   };
 })()`
 
