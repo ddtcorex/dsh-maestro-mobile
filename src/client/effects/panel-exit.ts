@@ -1,5 +1,4 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { ReconcilerTask } from '../core/reconciler-core.ts'
 import { installMobileEffect } from './phone-chrome.ts'
 
 /**
@@ -14,8 +13,8 @@ import { installMobileEffect } from './phone-chrome.ts'
  * drawer toggle) is not rendered at all while a panel owns the main column.
  *
  * Three exits, roughly in the order a phone user reaches for them:
- *  1. the system back key / back gesture (a `popstate` entry armed while a panel
- *     is open) — `createPanelExit(...).task`, driven by the shared reconciler;
+ *  1. the system back key / back gesture — `back-layers.ts`, which also covers
+ *     the panel's detail page, the drawer, dialogs and menus;
  *  2. tapping the already-selected panel row again — `installPanelRowExit`;
  *  3. the shell FAB, which reads as "back to conversation" while a panel owns
  *     the main column — see `fabMode` in panel-presence.ts and ShellOverlay.
@@ -38,9 +37,6 @@ const PANEL_ROW_ACTIVE_SELECTOR = '[class*="panelRow"][aria-current="page"]'
  * and never later than this.
  */
 const PANEL_EXIT_FALLBACK_MS = 1500
-
-/** Timeout that eats our own `history.back()` echo, so it is not read as a user back press. */
-const SELF_BACK_ECHO_MS = 1200
 
 /** Whether a panel currently owns the main column (DOM truth, no in-flight window). */
 function panelOwnsMainArea(): boolean {
@@ -76,84 +72,44 @@ export function panelSelectorOf(layout: unknown): (() => void) | null {
   return () => select(null)
 }
 
-/**
- * Should the back entry be armed now?
- * @param panelViewOpen - a panel owns the main column and no exit is in flight.
- * @param armed - whether an entry is already armed.
- * @returns true when exactly one entry must be pushed.
- */
-export function shouldArmBackEntry(panelViewOpen: boolean, armed: boolean): boolean {
-  return panelViewOpen && !armed
-}
-
-/**
- * Should the armed back entry be given back? True when the panel left by another
- * route (the FAB or a re-tap), which would otherwise leave a stray history entry
- * that swallows the user's next back press.
- * @param panelViewOpen - a panel owns the main column and no exit is in flight.
- * @param armed - whether an entry is currently armed.
- * @returns true when the entry must be popped programmatically.
- */
-export function shouldReleaseBackEntry(panelViewOpen: boolean, armed: boolean): boolean {
-  return !panelViewOpen && armed
-}
-
 /** The shared panel-exit face: one action, three entry points. */
 export interface PanelExit {
   /** Leave the panel (no-op while an exit is already in flight). */
   exit: () => void
-  /** Whether a panel owns the main column (DOM truth; the FAB reads this). */
-  panelOpen: () => boolean
-  /** The reconciler task that owns the system-back route. */
-  task: ReconcilerTask
+  /** Whether a panel owns the main column, counting an exit in flight as already gone. */
+  panelViewOpen: () => boolean
 }
 
 /**
- * Build the shared exit action and its system-back task.
+ * Build the shared exit action.
  * @param layout - the client `ctx.layout` face (probed, never assumed).
  * @returns the exit face; every route funnels through `exit`.
  */
 export function createPanelExit(layout: unknown): PanelExit {
   const select = panelSelectorOf(layout)
-  const supported = select !== null
 
   /**
    * True from the moment an exit starts until React has committed the swap.
-   * During that window the panel row STILL carries `aria-current="page"`, so
-   * history bookkeeping must treat the panel as closed or it arms a second
-   * entry while the first exit is still in flight.
+   * During that window the panel row STILL carries `aria-current="page"`, so the
+   * back stack must treat the panel as closed.
    */
   let leaving = false
   let fallbackTimer: number | null = null
-
-  let listening = false
-  let armed = false
-  let selfBackPending = false
-  let selfBackTimer: number | null = null
 
   const clearFallback = (): void => {
     if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
     fallbackTimer = null
   }
 
-  const clearSelfBack = (): void => {
-    selfBackPending = false
-    if (selfBackTimer !== null) window.clearTimeout(selfBackTimer)
-    selfBackTimer = null
-  }
-
-  const panelOpen = (): boolean => panelOwnsMainArea()
-
-  /** A panel owns the main column, counting the in-flight exit as already gone. */
-  const panelViewOpen = (): boolean => !leaving && panelOpen()
-
-  /** Leave the in-flight window once the panel row is really gone (or the net fires). */
-  const settle = (): void => {
-    if (!leaving) return
-    if (!panelOpen()) {
+  const panelViewOpen = (): boolean => {
+    // A host without panel selection has no exit to offer.
+    if (select === null) return false
+    const open = panelOwnsMainArea()
+    if (leaving && !open) {
       leaving = false
       clearFallback()
     }
+    return open && !leaving
   }
 
   const exit = (): void => {
@@ -178,76 +134,7 @@ export function createPanelExit(layout: unknown): PanelExit {
     }
   }
 
-  /**
-   * Our own `history.back()` echoes back as a popstate; swallow that echo (with
-   * a timeout, so an engine that never emits it cannot leave the flag stuck and
-   * eat the user's next real back press).
-   */
-  const goBack = (): void => {
-    selfBackPending = true
-    if (selfBackTimer !== null) window.clearTimeout(selfBackTimer)
-    selfBackTimer = window.setTimeout(clearSelfBack, SELF_BACK_ECHO_MS)
-    try {
-      history.back()
-    } catch {
-      clearSelfBack()
-    }
-  }
-
-  const onPopState = (): void => {
-    if (selfBackPending) {
-      clearSelfBack()
-      return
-    }
-    if (!armed) return
-    armed = false
-    if (panelViewOpen()) exit()
-  }
-
-  const task: ReconcilerTask = {
-    name: 'panel-back-exit',
-    scopes: ['*'],
-    ensure: (): void => {
-      settle()
-      if (!supported) return
-      if (!listening) {
-        window.addEventListener('popstate', onPopState)
-        listening = true
-      }
-      if (shouldArmBackEntry(panelViewOpen(), armed)) {
-        armed = true
-        try {
-          // Second argument empty: add a poppable entry without touching the URL.
-          history.pushState({ mobilePanelExit: true }, '')
-        } catch {
-          // A sandboxed frame refuses pushState: give up on this route rather
-          // than break anything else.
-          armed = false
-        }
-        return
-      }
-      if (shouldReleaseBackEntry(panelViewOpen(), armed)) {
-        armed = false
-        goBack()
-      }
-    },
-    dispose: (): void => {
-      if (listening) {
-        window.removeEventListener('popstate', onPopState)
-        listening = false
-      }
-      clearSelfBack()
-      clearFallback()
-      if (armed) {
-        armed = false
-        goBack()
-      }
-    },
-  }
-
-  // Only the members the shell wires are exposed: the host-capability flag
-  // stays inside `ensure()` (nothing outside reads it).
-  return { exit, panelOpen, task }
+  return { exit, panelViewOpen }
 }
 
 /**

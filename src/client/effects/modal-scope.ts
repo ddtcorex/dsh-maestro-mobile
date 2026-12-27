@@ -41,6 +41,20 @@ export const SHELL_DRAWER_DIALOG_SELECTOR = `[${SHELL_DRAWER_DIALOG_ATTRIBUTE}="
 /** A dialog that owns the screen: an aria-modal one, or a portalled one without aria-modal, minus the shell drawer. */
 export const BLOCKING_MODAL_SELECTOR = `[aria-modal="true"]:not(${SHELL_DRAWER_DIALOG_SELECTOR}), body [role="dialog"]:not([aria-modal="true"]):not(${SHELL_DRAWER_DIALOG_SELECTOR})`
 
+/**
+ * Is this dialog outside the host's own modal stack?
+ *
+ * The host's `useModalLayer` hands Escape to the top layer of its stack, and
+ * stands down when the event is already prevented. An aria-modal dialog is in
+ * that stack and closes itself; a portalled one without aria-modal is not, so
+ * the plugin must keep the key from the drawer layer below it.
+ * @param dialog - the blocking dialog on screen.
+ * @returns true when the plugin must withhold Escape from the host stack.
+ */
+export function isOutsideHostModalStack(dialog: Element): boolean {
+  return dialog.getAttribute('aria-modal') !== 'true'
+}
+
 /** Minimal structural slice of Document this module needs (node:test friendly). */
 export interface ModalQueryRoot {
   querySelector(selectors: string): Element | null

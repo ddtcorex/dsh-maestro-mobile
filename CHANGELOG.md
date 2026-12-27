@@ -10,6 +10,11 @@ All notable changes to this project are documented in this file. Format follows
 
 - Support DSH 0.4.x beside 0.3.x: `engines.dsh` and every `@deepseek-ai/dsh-*` peer are `>=0.3.0-0 <0.5.0-0`, the cordis peer is `~4.2.0 || ~4.3.0`, and devDependencies type-check against DSH 0.4.0-rc.1 and cordis 4.3.0.
 
+### Fixed
+
+- The system back key closes the top open layer (menu, dialog, drawer, plugin detail page, panel), one per press. With the drawer or Settings open it used to leave the app, and from a plugin detail page it left the whole panel.
+- Escape closes Settings and other host dialogs again. Since 2.0.1 the plugin withheld the key from every dialog; it now does so only for a dialog the host's own modal stack does not know.
+
 ## [2.0.1] - 2026-12-20
 
 ### Fixed

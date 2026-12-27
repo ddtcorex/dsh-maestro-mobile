@@ -342,6 +342,15 @@
       "note": "positive panel-open signal for the shell overlay: turns the drawer FAB into the back-to-conversation face"
     },
     {
+      "id": "panel-detail-back",
+      "kind": "marker",
+      "needle": "[data-plugin-panel] button[class*=\"_back\"], [data-plugin-panel] button[class*=\"_crumb\"]",
+      "owner": "dsh-client-ui-plugin-manager",
+      "lazy": true,
+      "state": "open a plugin's detail page in the Plugins panel",
+      "note": "the system back key clicks this control to return to the plugin list"
+    },
+    {
       "id": "active-panel-row",
       "kind": "marker",
       "needle": "nav[aria-label] button[aria-current=\"page\"]",

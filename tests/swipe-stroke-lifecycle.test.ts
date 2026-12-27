@@ -6,6 +6,7 @@ import {
   BLOCKING_MODAL_SELECTOR,
   SHELL_DRAWER_DIALOG_SELECTOR,
   findBlockingModal,
+  isOutsideHostModalStack,
 } from '../src/client/effects/modal-scope.ts'
 import { DRAWER_COLUMN_SELECTOR, pickDrawerColumn } from '../src/client/effects/drawer-dom.ts'
 import { armedStrokeSurvivesCancel } from '../src/client/effects/sidebar-swipe.ts'
@@ -38,16 +39,21 @@ test('a portalled dialog without aria-modal blocks the drawer Escape', () => {
   )
 })
 
-test('Escape is handed to the foreground dialog by preventing the host modal layer', () => {
-  // The host's useModalLayer listens on document bubble and stands down only
-  // when defaultPrevented is set. A bare `return` in this plugin's capture
-  // handler leaves the drawer closing even when a foreground dialog owns Escape.
-  const chrome = readFileSync(new URL('../src/client/effects/phone-chrome.ts', import.meta.url), 'utf8')
-  assert.match(
-    chrome,
-    /if \(findBlockingModal\(\) !== null\) \{\s*event\.preventDefault\(\)\s*return\s*\}/,
-    'the drawer Escape must preventDefault when a foreground dialog owns Escape',
-  )
+test('Escape is withheld from the host only for a dialog outside its modal stack', () => {
+  // The host's useModalLayer closes the TOP layer of its own stack and stands
+  // down on defaultPrevented. An aria-modal dialog (Settings) sits in that
+  // stack, so preventing the key there stopped Settings from ever closing. The
+  // ContextMeter panel has no aria-modal and is not in the stack: without the
+  // prevent, the same key also closes the drawer underneath it.
+  const dialog = (ariaModal: string | null) => ({ getAttribute: () => ariaModal }) as unknown as Element
+  assert.equal(isOutsideHostModalStack(dialog('true')), false)
+  assert.equal(isOutsideHostModalStack(dialog(null)), true)
+})
+
+test('the delete confirmation keeps its Escape away from the drawer behind it', () => {
+  // It is aria-modal but plugin-drawn, so the host stack does not know it.
+  const menu = readFileSync(new URL('../src/client/effects/session-menu.ts', import.meta.url), 'utf8')
+  assert.match(menu, /if \(event\.key !== 'Escape'\) return\s*(\/\/[^\n]*\s*)*event\.preventDefault\(\)\s*closeDialog\(\)/)
 })
 
 test('a foreground dialog is checked before the host drawer Escape handoff', () => {
@@ -55,7 +61,7 @@ test('a foreground dialog is checked before the host drawer Escape handoff', () 
   // Escape to the host. With a foreground dialog also open that early return
   // skipped the dialog guard entirely, so the drawer still closed.
   const chrome = readFileSync(new URL('../src/client/effects/phone-chrome.ts', import.meta.url), 'utf8')
-  const foreground = chrome.indexOf('if (findBlockingModal() !== null) {')
+  const foreground = chrome.indexOf('if (dialog !== null) {')
   const drawer = chrome.indexOf('if (document.querySelector(SHELL_DRAWER_DIALOG_SELECTOR) !== null) return')
   assert.ok(foreground !== -1 && drawer !== -1, 'both Escape guards must exist')
   assert.ok(foreground < drawer, 'the foreground dialog guard must run before the drawer handoff')

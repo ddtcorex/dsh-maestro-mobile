@@ -268,7 +268,10 @@ export function installSessionMenuDelete(ctx: ClientContext): void {
       actions.dataset.mobileNav = 'delete-confirm-actions'
       card.append(title, body, error, actions)
       const onKey = (event: KeyboardEvent): void => {
-        if (event.key === 'Escape') closeDialog()
+        if (event.key !== 'Escape') return
+        // Not in the host's modal stack: unprevented, the key also closes the drawer.
+        event.preventDefault()
+        closeDialog()
       }
       document.addEventListener('keydown', onKey, true)
       closeDialogOnKey = onKey

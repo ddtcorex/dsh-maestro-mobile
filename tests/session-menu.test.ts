@@ -214,7 +214,7 @@ test('the delete item is injected only into the host session menu', () => {
 test('deletion is confirmation-first', () => {
   assert.match(source, /setAttribute\('role', 'dialog'\)/)
   assert.match(source, /setAttribute\('aria-modal', 'true'\)/)
-  assert.match(source, /event\.key === 'Escape'/)
+  assert.match(source, /event\.key !== 'Escape'/)
   assert.match(source, /setAttribute\('role', 'alert'\)/)
   assert.match(source, /fetch\(DELETE_ROUTE_PATH/)
   assert.match(source, /'Content-Type': 'application\/json'/)
